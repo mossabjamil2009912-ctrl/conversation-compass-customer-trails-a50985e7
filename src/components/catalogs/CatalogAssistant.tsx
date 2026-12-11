@@ -8,13 +8,15 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import logo from "@/assets/actes-logo.png";
 import { fixVoiceText } from "@/lib/voice-fix";
+import { fetchWithQuoteSession } from "@/lib/quote-session-transport";
+import { rememberedAdmin } from "@/lib/remembered-admin";
 import { Button } from "@/components/ui/button";
 
 type Msg = { role: "user" | "assistant"; content: string; file?: { title: string; url: string | null } };
 
 export const OPEN_ASSISTANT_EVENT = "actes:open-assistant";
 
-const SUGGEST = ["كم قدرة لوح سنتك؟", "كم MPPT في سوليس 50؟", "سعة بطارية فيدوس 16؟"];
+const SUGGEST = ["كم سعر سوليس 50؟", "ما حالة محطتي الآن؟", "كيف أربط رقم العميل بالمحطة؟"];
 
 // Short spoken version (no tables/markdown) so the phone voice starts fast.
 function speechText(t: string) {
@@ -134,9 +136,10 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
         setMsgs((m) => [...m, reply]);
         return;
       }
-      const r = await fetch("/api/public/catalog-assistant", {
+      const password = rememberedAdmin();
+      const r = await fetchWithQuoteSession("/api/public/catalog-assistant", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(password ? { "x-actes-assistant-password": password } : {}) },
         body: JSON.stringify({ messages: next.map(({ role, content }) => ({ role, content })) }),
       });
       if (voice) {
@@ -151,7 +154,6 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
       const dec = new TextDecoder();
       let out = "";
       setMsgs((m) => [...m, { role: "assistant", content: "" }]);
-      setBusy(false);
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -199,7 +201,6 @@ export function CatalogAssistant({ launcher, side = "left" }: { launcher?: (open
       <div className={`flex-1 space-y-3 overflow-y-auto p-3 ${viewing ? "hidden" : ""}`}>
         {msgs.length === 0 && (
           <div className="space-y-3 pt-4 text-center">
-            <p className="text-sm text-muted-foreground">اسأل عن أي منتج أو مواصفة — إجابة مختصرة من الكتالوجات.</p>
             <div className="flex flex-wrap justify-center gap-2">
               {SUGGEST.map((s) => (
                 <button key={s} onClick={() => void send(s)} className="rounded-full border border-border bg-card px-3 py-1.5 text-xs hover:border-primary">{s}</button>

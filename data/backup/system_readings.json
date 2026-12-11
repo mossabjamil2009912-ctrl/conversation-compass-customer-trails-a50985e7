@@ -204,5 +204,17 @@
   "battery_v": null,
   "day_pv_kwh": null,
   "fault_codes": []
+ },
+ {
+  "id": 31,
+  "system_id": "573cfb1c-bd9d-417e-80e8-20203bfff0e7",
+  "ts": "2026-12-11T08:02:09.864+00:00",
+  "pv_kw": null,
+  "load_kw": null,
+  "grid_kw": null,
+  "soc": null,
+  "battery_v": null,
+  "day_pv_kwh": null,
+  "fault_codes": []
  }
 ]
