@@ -10,8 +10,10 @@ import type { StationOverview } from "@/lib/telemetry/solis.server";
 import { PowerFlow } from "./PowerFlow";
 import logo from "@/assets/actes-logo.png";
 
+import { stationText } from "./station-units";
+
 type Alarm = { message: string; level: number };
-const fmt = (n: number | null, unit = "") => n == null || !Number.isFinite(n) ? "—" : `${n.toLocaleString("en", { maximumFractionDigits: 2 })}${unit ? ` ${unit}` : ""}`;
+const fmt = stationText;
 
 function ReportBody({ o, alarms, alarmsKnown }: { o: StationOverview; alarms: Alarm[]; alarmsKnown: boolean }) {
   const top = [...alarms].sort((a, b) => b.level - a.level)[0];
@@ -21,7 +23,7 @@ function ReportBody({ o, alarms, alarmsKnown }: { o: StationOverview; alarms: Al
     <section className="report-block"><PowerFlow pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} state={o.state} alarm={top} alarmsKnown={alarmsKnown} /></section>
     {section("الإنتاج", [["اليوم", fmt(o.dayKwh, "kWh")], ["الشهر", fmt(o.monthKwh, "kWh")], ["السنة", fmt(o.yearKwh, "kWh")], ["الإجمالي", fmt(o.totalKwh, "kWh")]])}
     {section("الطاقة اليوم", [["الاستهلاك", fmt(o.dayLoadKwh, "kWh")], ["شراء من الشبكة", fmt(o.dayGridBuyKwh, "kWh")], ["تصدير للشبكة", fmt(o.dayGridSellKwh, "kWh")], ["شحن البطارية", fmt(o.dayBatChargeKwh, "kWh")], ["تفريغ البطارية", fmt(o.dayBatDischargeKwh, "kWh")], ["مستوى شحن البطارية", fmt(o.soc, "%")]])}
-    {section("البيئة والدخل المسجل في SolisCloud", [["تجنّب CO₂", fmt(o.co2Ton, "طن")], ["أشجار مكافئة", fmt(o.trees)], ["دخل الشهر", fmt(o.monthIncome, o.currency)], ["الدخل الكلي", fmt(o.totalIncome, o.currency)]])}
+    {section("البيئة والدخل المسجل في SolisCloud", [["تجنّب CO₂", fmt(o.co2Ton, "طن")], ["أشجار مكافئة", fmt(o.trees, "")], ["دخل الشهر", fmt(o.monthIncome, o.currency)], ["الدخل الكلي", fmt(o.totalIncome, o.currency)]])}
     <section className="report-block"><h2>التنبيهات النشطة</h2>{!alarmsKnown ? <p>تفاصيل التنبيهات غير متاحة</p> : alarms.length === 0 ? <p>لا توجد تنبيهات نشطة</p> : alarms.map((a, i) => <p key={i}>{a.message}</p>)}</section>
     <footer className="report-block">ACTES · قراءات فعلية من SolisCloud · «—» تعني أن القيمة غير متاحة · وقت إعداد التقرير {new Date().toLocaleString("ar", { timeZone: "Asia/Aden" })}</footer>
   </article>;

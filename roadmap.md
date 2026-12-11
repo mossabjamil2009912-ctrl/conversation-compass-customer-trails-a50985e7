@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Remove station chart «الكل» and display large measured values in mega units across station screens and reports; 26 tests passed and live Zhamran production/year chart verified.
 - [x] Improve station list with measured power/SOC, totals and attention-first ordering; verified real Zhamran list/search on mobile and desktop.
 - [x] Add ACTES station PDF with measured flow, production, environment/income and file sharing; verified real PDF download and share fallback.
 - [x] Add previous-day production comparison and measured-source analysis without inferred load coverage; 30 tests passed and real previous-day line verified.

@@ -10,6 +10,8 @@ import { SystemDashboard } from "./SystemDashboard";
 import { StationView } from "./station/StationView";
 import { attentionRank, lastContact, measuredTotal } from "./station/station-analytics";
 
+import { stationText } from "./station/station-units";
+
 type Filter = "all" | "ok" | "alert" | "offline";
 
 /** Staff: link customers' inverters and see every system's state. */
@@ -24,7 +26,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
   const [msg, setMsg] = useState(""), [search, setSearch] = useState("");
   useBackLayer(adding || open !== null, () => { setAdding(false); setOpen(null); });
   const link = { pw, brand: form.brand, stationId: form.stationId, serial: form.serial };
-  const tryIt = useMutation({ mutationFn: () => test({ data: link }), onSuccess: (r) => setMsg(r.ok ? `تم الاتصال ✓ — الإنتاج الآن ${r.reading.pvKw ?? "—"} kW، البطارية ${r.reading.soc ?? "—"}٪` : `فشل الاتصال: ${r.error}`) });
+  const tryIt = useMutation({ mutationFn: () => test({ data: link }), onSuccess: (r) => setMsg(r.ok ? `تم الاتصال ✓ — الإنتاج الآن ${stationText(r.reading.pvKw, "kW")}، البطارية ${r.reading.soc ?? "—"}٪` : `فشل الاتصال: ${r.error}`) });
   const keep = useMutation({
     mutationFn: () => save({ data: { ...link, phone: form.phone, name: form.name, expectedDailyKwh: form.expected ? Number(form.expected) : null, tariff: Number(form.tariff) || 0 } }),
     onSuccess: () => { setAdding(false); setMsg(""); void qc.invalidateQueries({ queryKey: ["admin-systems"] }); },
@@ -39,7 +41,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
   const rows = (d?.systems ?? []).filter((s) => (filter === "all" || stateOf(s.id, s.last_seen_at) === filter) && (brandF === "all" || s.brand === brandF) && (!search || `${s.customer_name} ${s.customer_phone} ${s.station_id}`.includes(search.trim()))).sort((a, b) => attentionRank(stateOf(a.id, a.last_seen_at), d?.alerts.some(x => x.system_id === a.id && x.kind === "fault") ?? false) - attentionRank(stateOf(b.id, b.last_seen_at), d?.alerts.some(x => x.system_id === b.id && x.kind === "fault") ?? false) || a.customer_name.localeCompare(b.customer_name, "ar"));
   const totalPower = measuredTotal((d?.systems ?? []).map(s => d?.latest.find(r => r.system_id === s.id)?.pv_kw));
   const totalDay = measuredTotal((d?.systems ?? []).map(s => d?.latest.find(r => r.system_id === s.id)?.day_pv_kwh));
-  const value = (n: number | null | undefined, unit: string) => n == null || !Number.isFinite(n) ? "—" : `${n.toLocaleString("en", { maximumFractionDigits: 1 })} ${unit}`;
+  const value = stationText;
   const sel = d?.systems.find((s) => s.id === open);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   return <div dir="rtl" className="mx-auto grid w-full max-w-2xl gap-3 p-3">

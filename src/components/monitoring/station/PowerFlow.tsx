@@ -3,8 +3,10 @@ import { Home, UtilityPole, Fuel, Moon, Sun, Zap } from "lucide-react";
 import logo from "@/assets/actes-logo.png";
 import { batteryBand, flowDirection, flowDuration, flowNumber, flowSummary, isYemenNight, type FlowReadings } from "./station-utils";
 
+import { stationText } from "./station-units";
+
 type P = FlowReadings & { state?: number | undefined; alarm?: { message: string; level: number } | undefined; alarmsKnown?: boolean | undefined };
-const power = (v: number | null) => v == null || !Number.isFinite(v) ? "—" : `${flowNumber(v)} kW`;
+const power = (v: number | null) => stationText(v == null ? null : Math.abs(v), "kW");
 
 function BatteryGauge({ soc }: { soc: number | null }) {
   const band = batteryBand(soc);

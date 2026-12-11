@@ -12,6 +12,8 @@ import { StationReport } from "./StationReport";
 import { compareProduction, sourceAnalysis } from "./station-analytics";
 import { alarmAr, shiftDate, stationAddress, todayFor, type Range } from "./station-utils";
 
+import { stationText, stationValue } from "./station-units";
+
 type Tab = "overview" | "charts" | "devices" | "battery" | "alarms" | "info" | "sim";
 const TABS: { id: Tab; l: string }[] = [
   { id: "overview", l: "نظرة عامة" }, { id: "charts", l: "الرسوم" }, { id: "sim", l: "المحاكاة" }, { id: "devices", l: "الأجهزة" },
@@ -43,7 +45,7 @@ export function StationView({ systemId, pw, name, expectedDaily, customer, publi
     <div className="sticky top-0 z-10 -mx-1 grid gap-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
         <img src={logo} alt="ACTES" className="h-8 w-auto shrink-0" />
-        <div className="min-w-0"><p className="break-words text-sm font-bold">{stationName}</p><p className="truncate text-[11px] text-muted-foreground"><span dir="ltr">{f(o?.capacityKwp, 1)} kWp</span> · آخر تحديث {o?.updatedAt ? new Date(o.updatedAt).toLocaleString("ar", { dateStyle: "short", timeStyle: "short" }) : "—"}</p></div>
+        <div className="min-w-0"><p className="break-words text-sm font-bold">{stationName}</p><p className="truncate text-[11px] text-muted-foreground"><span dir="ltr">{stationText(o?.capacityKwp, "kWp")}</span> · آخر تحديث {o?.updatedAt ? new Date(o.updatedAt).toLocaleString("ar", { dateStyle: "short", timeStyle: "short" }) : "—"}</p></div>
         <button type="button" disabled={!hasIssue} aria-expanded={why} onClick={() => setWhy(!why)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${st.c}`}>{st.t}</button>
         <button type="button" aria-label="تحديث" onClick={() => void ov.refetch()} className="shrink-0 rounded-full p-1.5 hover:bg-muted"><RefreshCw className={`h-4 w-4 ${ov.isFetching ? "animate-spin" : ""}`} /></button>
       </div>
@@ -82,11 +84,11 @@ function Overview({ o, alarm, alarmsKnown }: { o: O; alarm: { message: string; l
   return <div className="grid gap-4">
     <PowerFlow pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} state={o.state} alarm={alarm} alarmsKnown={alarmsKnown} />
     <Section t="الإنتاج"><div className="flow-production grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <Stat l="اليوم" v={f(o.dayKwh)} u="kWh" /><Stat l="الشهر" v={f(o.monthKwh, 0)} u="kWh" /><Stat l="السنة" v={f(o.yearKwh, 0)} u="kWh" /><Stat l="الإجمالي" v={f(o.totalKwh, 0)} u="kWh" />
+      <Stat l="اليوم" {...stationValue(o.dayKwh, "kWh")} /><Stat l="الشهر" {...stationValue(o.monthKwh, "kWh")} /><Stat l="السنة" {...stationValue(o.yearKwh, "kWh")} /><Stat l="الإجمالي" {...stationValue(o.totalKwh, "kWh")} />
     </div></Section>
     <Section t="اليوم"><div className={G}>
-      <Stat l="الاستهلاك" v={f(o.dayLoadKwh)} u="kWh" /><Stat l="شراء من الشبكة" v={f(o.dayGridBuyKwh)} u="kWh" /><Stat l="تصدير للشبكة" v={f(o.dayGridSellKwh)} u="kWh" />
-      <Stat l="شحن البطارية" v={f(o.dayBatChargeKwh)} u="kWh" /><Stat l="تفريغ البطارية" v={f(o.dayBatDischargeKwh)} u="kWh" /><Stat l="سعة البطارية" v={f(o.batteryCapacityKwh, 0)} u="kWh" />
+      <Stat l="الاستهلاك" {...stationValue(o.dayLoadKwh, "kWh")} /><Stat l="شراء من الشبكة" {...stationValue(o.dayGridBuyKwh, "kWh")} /><Stat l="تصدير للشبكة" {...stationValue(o.dayGridSellKwh, "kWh")} />
+      <Stat l="شحن البطارية" {...stationValue(o.dayBatChargeKwh, "kWh")} /><Stat l="تفريغ البطارية" {...stationValue(o.dayBatDischargeKwh, "kWh")} /><Stat l="سعة البطارية" {...stationValue(o.batteryCapacityKwh, "kWh")} />
     </div></Section>
     <Section t="البيئة والدخل"><div className={G}>
       <Stat icon={<Leaf className="h-3 w-3" />} l="تجنّب CO₂" v={f(o.co2Ton, 1)} u="طن" /><Stat icon={<Trees className="h-3 w-3" />} l="أشجار مكافئة" v={f(o.trees, 0)} />
@@ -110,7 +112,7 @@ function Charts({ get, id }: { get: Get; id: string }) {
   const L: Record<keyof typeof show, string> = { pv: "الإنتاج", load: "الاستهلاك", battery: "البطارية", grid: "الشبكة", gen: "المولد" };
   const keys = (Object.keys(show) as (keyof typeof show)[]).filter((k) => show[k] && (range === "day" || k !== "gen"));
   return <div className="grid gap-2">
-    <div className="grid grid-cols-4 gap-1">{(["day", "month", "year", "total"] as Range[]).map((r) => <button key={r} type="button" onClick={() => pick(r)} className={`rounded-md py-1 text-xs font-bold ${range === r ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{{ day: "يوم", month: "شهر", year: "سنة", total: "الكل" }[r]}</button>)}</div>
+    <div className="grid grid-cols-3 gap-1">{(["day", "month", "year"] as const).map((r) => <Button variant="ghost" key={r} type="button" onClick={() => pick(r)} className={`rounded-md py-1 text-xs font-bold ${range === r ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{{ day: "يوم", month: "شهر", year: "سنة" }[r]}</Button>)}</div>
     {range !== "total" && <div className="flex items-center justify-between gap-2">
       <button type="button" aria-label="السابق" onClick={() => setDate(shiftDate(range, date, -1))} className="rounded-full p-2 hover:bg-muted"><ChevronRight className="h-5 w-5" /></button>
       <input aria-label="التاريخ" type={range === "day" ? "date" : range === "month" ? "month" : "number"} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm" dir="ltr" />
@@ -123,20 +125,20 @@ function Charts({ get, id }: { get: Get; id: string }) {
       <section className="grid gap-2 border-y border-border py-3" aria-label="تحليل مصادر التغذية">
         <h3 className="text-sm font-bold">حصة الشمس والبطارية في متوسط مصادر التغذية</h3>
         <p className="text-sm">حصة المصادر <b dir="ltr">{analysis.share == null ? "—" : `${f(analysis.share)}%`}</b></p>
-        <p className="text-xs leading-5 text-muted-foreground">{analysis.share == null ? "القراءات غير كافية لتحليل جميع المصادر دون تقدير." : `متوسط ${analysis.count} قراءة · الشمس ${f(analysis.solar)} kW · تفريغ البطارية ${f(analysis.battery)} kW · الشبكة والمولد ${f(analysis.external)} kW`}</p>
+        <p className="text-xs leading-5 text-muted-foreground">{analysis.share == null ? "القراءات غير كافية لتحليل جميع المصادر دون تقدير." : `متوسط ${analysis.count} قراءة · الشمس ${stationText(analysis.solar, "kW")}  · تفريغ البطارية ${stationText(analysis.battery, "kW")}  · الشبكة والمولد ${stationText(analysis.external, "kW")} `}</p>
         <p className="text-xs leading-5 text-muted-foreground">ليست نسبة شحن البطارية أو تغطية الأحمال؛ الاكتفاء الذاتي اليومي غير محدد من القراءات المتاحة.</p>
       </section>
     </>}
     <div className="h-72 rounded-xl border border-border p-1" dir="ltr">
       {q.isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">جارٍ التحميل...</p> : q.data && !q.data.ok ? <p role="alert" className="p-4 text-sm text-destructive">{q.data.error}</p> : q.isError ? <p role="alert" className="p-4 text-sm text-destructive">تعذر تحميل الرسم</p> : pts.length === 0 ? <p className="p-4 text-sm text-muted-foreground">لا توجد بيانات لهذه الفترة</p> :
         <ResponsiveContainer width="100%" height="100%">
-          {range === "day" ? <ComposedChart data={chartPoints}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} minTickGap={20} /><YAxis fontSize={10} width={36} unit="" /><Tooltip formatter={(v: number) => `${f(v, 2)} kW`} />
+          {range === "day" ? <ComposedChart data={chartPoints}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} minTickGap={20} /><YAxis fontSize={10} width={70} tickFormatter={(v: number) => stationText(v, "kW")} /><Tooltip formatter={(v: number) => `${stationText(v, "kW")} `} />
             {keys.map((k) => <Area key={k} type="monotone" dataKey={k} name={L[k]} stroke={C[k]} fill={C[k]} fillOpacity={k === "pv" ? 0.25 : 0.05} strokeWidth={2} dot={false} />)}{compare && <Line dataKey="yesterday" name="إنتاج اليوم السابق" stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls={false} />}</ComposedChart>
-          : <BarChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} tickFormatter={(t: string) => (range === "month" ? t.slice(8) : range === "year" ? t.slice(5) : t)} /><YAxis fontSize={10} width={44} /><Tooltip formatter={(v: number) => `${f(v)} kWh`} />
+          : <BarChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} tickFormatter={(t: string) => (range === "month" ? t.slice(8) : range === "year" ? t.slice(5) : t)} /><YAxis fontSize={10} width={80} tickFormatter={(v: number) => stationText(v, "kWh")} /><Tooltip formatter={(v: number) => `${stationText(v, "kWh")} `} />
             {keys.map((k) => <Bar key={k} dataKey={k} name={L[k]} fill={C[k]} radius={[3, 3, 0, 0]} />)}</BarChart>}
         </ResponsiveContainer>}
     </div>
-    <p className="text-xs text-muted-foreground">{range === "day" ? "القدرة بالكيلوواط خلال اليوم" : "الطاقة بالكيلوواط ساعة"}</p>
+    <p className="text-xs text-muted-foreground">{range === "day" ? "القدرة خلال اليوم (kW / MW)" : "الطاقة (kWh / MWh)"}</p>
   </div>;
 }
 function BatteryDay({ get, id }: { get: Get; id: string }) {
@@ -144,8 +146,8 @@ function BatteryDay({ get, id }: { get: Get; id: string }) {
   const pts = q.data?.ok ? q.data.chart ?? [] : [];
   return <div className="h-56 rounded-2xl border border-border p-1" dir="ltr">
     <p className="px-2 text-sm font-bold" dir="rtl">شحن البطارية وقدرتها اليوم</p>
-    {pts.length > 0 && <ResponsiveContainer width="100%" height="88%"><ComposedChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} minTickGap={20} /><YAxis yAxisId="a" fontSize={10} width={32} domain={[0, 100]} /><YAxis yAxisId="b" orientation="right" fontSize={10} width={36} /><Tooltip /><Legend />
-      <Area yAxisId="b" dataKey="battery" name="قدرة البطارية kW" stroke={C.battery} fill={C.battery} fillOpacity={0.15} dot={false} /><Line yAxisId="a" dataKey="soc" name="الشحن %" stroke={C.pv} strokeWidth={2} dot={false} /></ComposedChart></ResponsiveContainer>}
+    {pts.length > 0 && <ResponsiveContainer width="100%" height="88%"><ComposedChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} minTickGap={20} /><YAxis yAxisId="a" fontSize={10} width={32} domain={[0, 100]} /><YAxis yAxisId="b" orientation="right" fontSize={10} width={70} tickFormatter={(v: number) => stationText(v, "kW")} /><Tooltip formatter={(v: number, name: string) => stationText(v, name === "قدرة البطارية" ? "kW" : "%")} /><Legend />
+      <Area yAxisId="b" dataKey="battery" name="قدرة البطارية" stroke={C.battery} fill={C.battery} fillOpacity={0.15} dot={false} /><Line yAxisId="a" dataKey="soc" name="الشحن %" stroke={C.pv} strokeWidth={2} dot={false} /></ComposedChart></ResponsiveContainer>}
   </div>;
 }
 function Devices({ get, id, only }: { get: Get; id: string; only: "all" | "battery" }) {
@@ -161,12 +163,12 @@ function Devices({ get, id, only }: { get: Get; id: string; only: "all" | "batte
     </summary>
     <div className="mt-2 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
       {only === "battery" && d.battery ? <>
-        <Row l="الشحن" v={`${f(d.battery.soc, 0)}%`} /><Row l="الصحة" v={`${f(d.battery.soh, 0)}%`} /><Row l="الجهد" v={`${f(d.battery.v)} V`} /><Row l="التيار" v={`${f(d.battery.a)} A`} /><Row l="القدرة" v={`${f(d.battery.kw, 2)} kW`} /><Row l="الحرارة" v={`${f(d.battery.tempC)} °C`} />
+        <Row l="الشحن" v={`${f(d.battery.soc, 0)}%`} /><Row l="الصحة" v={`${f(d.battery.soh, 0)}%`} /><Row l="الجهد" v={`${f(d.battery.v)} V`} /><Row l="التيار" v={`${f(d.battery.a)} A`} /><Row l="القدرة" v={`${stationText(d.battery.kw, "kW")} `} /><Row l="الحرارة" v={`${f(d.battery.tempC)} °C`} />
       </> : d.kind === "inverter" && <>
-        <Row l="القدرة الآن" v={`${f(d.powerKw, 2)} kW`} /><Row l="إنتاج اليوم" v={`${f(d.dayKwh)} kWh`} /><Row l="الإنتاج الكلي" v={`${f(d.totalKwh, 0)} kWh`} /><Row l="الحرارة" v={`${f(d.tempC)} °C`} /><Row l="التردد" v={`${f(d.freq, 2)} Hz`} />
+        <Row l="القدرة الآن" v={`${stationText(d.powerKw, "kW")} `} /><Row l="إنتاج اليوم" v={`${stationText(d.dayKwh, "kWh")} `} /><Row l="الإنتاج الكلي" v={`${stationText(d.totalKwh, "kWh")} `} /><Row l="الحرارة" v={`${f(d.tempC)} °C`} /><Row l="التردد" v={`${f(d.freq, 2)} Hz`} />
         {d.phases.map((p) => <Row key={p.n} l={`الطور ${p.n}`} v={`${f(p.v)} V · ${f(p.a)} A`} />)}
         {d.strings.map((s) => <Row key={s.n} l={`سلسلة PV${s.n}`} v={`${f(s.v)} V · ${f(s.a)} A`} />)}
-        {d.battery && <Row l="البطارية" v={`${f(d.battery.soc, 0)}% · ${f(d.battery.kw, 2)} kW`} />}
+        {d.battery && <Row l="البطارية" v={`${f(d.battery.soc, 0)}% · ${stationText(d.battery.kw, "kW")} `} />}
       </>}
     </div>
   </details>)}</div>;
@@ -189,15 +191,15 @@ function Sim({ get, id, expectedDaily }: { get: Get; id: string; expectedDaily: 
   const pts = (q.data?.ok ? q.data.chart ?? [] : []).map((p) => { const [y, m] = p.t.split("-").map(Number); const days = new Date(y!, m!, 0).getDate(); const exp = expectedDaily == null ? null : Math.round(expectedDaily * days); return { t: p.t.slice(5), actual: p.pv, expected: exp }; });
   const tA = pts.reduce((s, p) => s + (p.actual ?? 0), 0), tE = pts.reduce((s, p) => s + (p.expected ?? 0), 0);
   return <div className="grid gap-2">
-    <div className="grid grid-cols-3 gap-2"><Stat l="الفعلي هذه السنة" v={f(tA, 0)} u="kWh" /><Stat l="المتوقع" v={expectedDaily == null ? "—" : f(tE, 0)} u="kWh" /><Stat l="نسبة الأداء" v={expectedDaily != null && tE ? f((tA / tE) * 100, 0) : "—"} u="%" /></div>
-    <div className="h-72 rounded-xl border border-border p-1" dir="ltr">{pts.length > 0 && <ResponsiveContainer width="100%" height="100%"><ComposedChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} /><YAxis fontSize={10} width={44} /><Tooltip /><Legend />
+    <div className="grid grid-cols-3 gap-2"><Stat l="الفعلي هذه السنة" {...stationValue(tA, "kWh")} /><Stat l="المتوقع" {...stationValue(expectedDaily == null ? null : tE, "kWh")} /><Stat l="نسبة الأداء" v={expectedDaily != null && tE ? f((tA / tE) * 100, 0) : "—"} u="%" /></div>
+    <div className="h-72 rounded-xl border border-border p-1" dir="ltr">{pts.length > 0 && <ResponsiveContainer width="100%" height="100%"><ComposedChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} /><YAxis fontSize={10} width={80} tickFormatter={(v: number) => stationText(v, "kWh")} /><Tooltip formatter={(v: number) => stationText(v, "kWh")} /><Legend />
       <Bar dataKey="actual" name="الفعلي" fill={C.pv} radius={[3, 3, 0, 0]} />{expectedDaily != null && <Line dataKey="expected" name="المتوقع (دراسة الأداء)" stroke={C.load} strokeDasharray="5 4" strokeWidth={2} />}</ComposedChart></ResponsiveContainer>}</div>
-    <p className="text-xs text-muted-foreground">{expectedDaily == null ? "الإنتاج الفعلي من SolisCloud. يظهر المتوقع عند إضافة دراسة أداء سنوي للمحطة." : `المتوقع من «دراسة الأداء السنوي» للمحطة: ${f(expectedDaily)} kWh يومياً.`}</p>
+    <p className="text-xs text-muted-foreground">{expectedDaily == null ? "الإنتاج الفعلي من SolisCloud. يظهر المتوقع عند إضافة دراسة أداء سنوي للمحطة." : `المتوقع من «دراسة الأداء السنوي» للمحطة: ${stationText(expectedDaily, "kWh")}  يومياً.`}</p>
   </div>;
 }
 function Info({ o, customer, expectedDaily }: { o: O; customer?: string | undefined; expectedDaily: number | null }) {
   return <div className="grid grid-cols-2 gap-2 text-sm">
-    <Row l="اسم المحطة" v={o.name} /><Row l="القدرة المركبة" v={`${f(o.capacityKwp)} kWp`} /><Row l="الموقع" v={o.address || "—"} /><Row l="تاريخ التشغيل" v={o.installDate || "—"} />
+    <Row l="اسم المحطة" v={o.name} /><Row l="القدرة المركبة" v={`${stationText(o.capacityKwp, "kWp")} `} /><Row l="الموقع" v={o.address || "—"} /><Row l="تاريخ التشغيل" v={o.installDate || "—"} />
     {customer && <Row l="العميل" v={customer} />}
     {o.lat != null && o.lng != null && <iframe title="موقع المحطة" className="col-span-2 h-56 w-full rounded-2xl border border-border" src={`https://www.openstreetmap.org/export/embed.html?bbox=${o.lng - 0.01},${o.lat - 0.01},${o.lng + 0.01},${o.lat + 0.01}&marker=${o.lat},${o.lng}`} />}
   </div>;
