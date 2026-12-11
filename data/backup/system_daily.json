@@ -9,7 +9,7 @@
  {
   "system_id": "667af24a-6de6-4916-88fc-b1447798adec",
   "day": "2026-12-11",
-  "pv_kwh": 2.7,
+  "pv_kwh": 6.3,
   "expected_kwh": 2500,
   "empty_at": null
  }

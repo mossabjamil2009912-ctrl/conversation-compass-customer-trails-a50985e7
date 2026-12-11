@@ -21672,6 +21672,18 @@
   "mime": null
  },
  {
+  "id": "8299055b-0d11-4562-8d4b-0026794ffdbc",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "customer",
+  "kind": "text",
+  "text": "0",
+  "created_at": "2026-12-11T03:48:53.456+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
   "id": "4363a667-1eb0-4e80-83ca-1f9c9fba5983",
   "customer_id": "d979ea1e-50e9-400f-913c-5f615996a0a2",
   "direction": "bot",
@@ -22704,6 +22716,18 @@
   "mime": "application/pdf"
  },
  {
+  "id": "d8b6e625-0394-4188-83dc-698906c8d12d",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "customer",
+  "kind": "text",
+  "text": "0",
+  "created_at": "2026-12-11T03:50:13.227+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
   "id": "8504a5e6-9a19-4dea-8eb2-09aa5ff63d30",
   "customer_id": "97793d5e-688f-4577-b8cd-b42ae5c476ca",
   "direction": "bot",
@@ -22902,6 +22926,18 @@
   "kind": "text",
   "text": "أكتس لأنظمة الطاقة وحلولها\n━━━━━━━━━━━━━━━━━━━━\n نظام سكني\n━━━━━━━━━━━━━━━━━━━━\nكم تدفع الفاتورة الشهرية بالريال اليمني؟\nادخل متوسط الفاتورة الشهرية التي تدفعها\nمثال: 43000_\n🔘 العودة للبداية  🔘 العودة خطوة",
   "created_at": "2026-11-16T19:42:29.399+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
+  "id": "d3f8c8b4-3f14-45fd-86dc-fb62e87ea63a",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "customer",
+  "kind": "text",
+  "text": "0",
+  "created_at": "2026-12-11T03:52:13.807+00:00",
   "file_name": null,
   "media_id": null,
   "media_url": null,
@@ -27762,6 +27798,42 @@
   "kind": "text",
   "text": "مرحباً بك في أكتس لأنظمة الطاقة وحلولها \n━━━━━━━━━━━━━━━━━━━━\nنحن متخصصون في توفير حلول الطاقة الشمسية، وأنظمة تخزين الطاقة، والبطاريات، والإنفرترات، إلى جانب حلول متكاملة للمشاريع السكنية والتجارية والصناعية.\n\n📱 *تطبيق أكتس* — احسب عرض سعر منظومتك بنفسك خلال دقائق:\nhttps://conversation-compass-customer-trails.lovable.app/customer?t=%2B967773590979.2SWEkofQRxGkfdRBTWc86b\n\nيسعدنا خدمتك يرجى اختيار الخدمة المطلوبة من الأزرار التالية:\n🔘 طلب عرض سعر  🔘 الدعم الفني",
   "created_at": "2026-12-11T03:09:19.31+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
+  "id": "33b78787-9984-46c2-93f5-0b58da262698",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "bot",
+  "kind": "text",
+  "text": "مرحباً بك في أكتس لأنظمة الطاقة وحلولها \n━━━━━━━━━━━━━━━━━━━━\nنحن متخصصون في توفير حلول الطاقة الشمسية، وأنظمة تخزين الطاقة، والبطاريات، والإنفرترات، إلى جانب حلول متكاملة للمشاريع السكنية والتجارية والصناعية.\n\n📱 *تطبيق أكتس* — احسب عرض سعر منظومتك بنفسك خلال دقائق:\nhttps://conversation-compass-customer-trails.lovable.app/customer?t=%2B967773590979.2SWEkofQRxGkfdRBTWc86b\n\nيسعدنا خدمتك يرجى اختيار الخدمة المطلوبة من الأزرار التالية:\n🔘 طلب عرض سعر  🔘 الدعم الفني",
+  "created_at": "2026-12-11T03:48:53.457+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
+  "id": "4981c86d-a9f8-4977-bc11-794ca5c7c697",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "bot",
+  "kind": "text",
+  "text": "مرحباً بك في أكتس لأنظمة الطاقة وحلولها \n━━━━━━━━━━━━━━━━━━━━\nنحن متخصصون في توفير حلول الطاقة الشمسية، وأنظمة تخزين الطاقة، والبطاريات، والإنفرترات، إلى جانب حلول متكاملة للمشاريع السكنية والتجارية والصناعية.\n\n📱 *تطبيق أكتس* — احسب عرض سعر منظومتك بنفسك خلال دقائق:\nhttps://conversation-compass-customer-trails.lovable.app/customer?t=%2B967773590979.2SWEkofQRxGkfdRBTWc86b\n\nيسعدنا خدمتك يرجى اختيار الخدمة المطلوبة من الأزرار التالية:\n🔘 طلب عرض سعر  🔘 الدعم الفني",
+  "created_at": "2026-12-11T03:50:13.228+00:00",
+  "file_name": null,
+  "media_id": null,
+  "media_url": null,
+  "mime": null
+ },
+ {
+  "id": "0b4b42fc-ca41-43d4-8287-e3623187580a",
+  "customer_id": "2a54f990-ec59-4204-9645-8ab1d822af41",
+  "direction": "bot",
+  "kind": "text",
+  "text": "مرحباً بك في أكتس لأنظمة الطاقة وحلولها \n━━━━━━━━━━━━━━━━━━━━\nنحن متخصصون في توفير حلول الطاقة الشمسية، وأنظمة تخزين الطاقة، والبطاريات، والإنفرترات، إلى جانب حلول متكاملة للمشاريع السكنية والتجارية والصناعية.\n\n📱 *تطبيق أكتس* — احسب عرض سعر منظومتك بنفسك خلال دقائق:\nhttps://conversation-compass-customer-trails.lovable.app/customer?t=%2B967773590979.2SWEkofQRxGkfdRBTWc86b\n\nيسعدنا خدمتك يرجى اختيار الخدمة المطلوبة من الأزرار التالية:\n🔘 طلب عرض سعر  🔘 الدعم الفني",
+  "created_at": "2026-12-11T03:52:13.808+00:00",
   "file_name": null,
   "media_id": null,
   "media_url": null,

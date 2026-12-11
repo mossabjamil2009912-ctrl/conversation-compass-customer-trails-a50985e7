@@ -24,7 +24,7 @@
   "expected_daily_kwh": 2500,
   "tariff_per_kwh": 0,
   "active": true,
-  "last_seen_at": "2026-12-11T03:31:29.466+00:00",
+  "last_seen_at": "2026-12-11T03:46:59.232+00:00",
   "created_at": "2026-12-11T00:31:18.382027+00:00",
   "sms_alerts": false,
   "weekly_report": false

@@ -1,6 +1,8 @@
 # Roadmap
-- [ ] Reconnect GitHub API and n8n after the newest workspace move (03:47 request).
-- [ ] Link station customer phones with protected editing, critical SMS and weekly measured reports; verify delivery logic and schedule.
+- [x] Reconnect GitHub API after the newest workspace move (03:47 request).
+- [ ] Reconnect n8n after the newest workspace move — blocked: user declined the connection card.
+- [x] Link station customer phones with protected editing, critical SMS and weekly measured reports; 30 tests passed, real protected editor readback and generated report verified on phone/desktop; simulated provider delivery and duplicate prevention checked; Friday 08:11 Yemen schedule configured. No real SMS sent.
+- [ ] Enable live customer station SMS — waiting for publication of the new code and customer phone entries; no real customer numbers supplied.
 - [x] Restore managed 15-minute station poll; production callback verified (anonymous 401, authenticated 200: 2 systems read), list refresh every minute/on close and actual Yemen reading time verified on mobile; 12 tests passed. First timed delivery not yet observed.
 - [x] Remove attention-first station sorting and relative last-contact labels; restore the compact original station counters and daily-production card.
 - [x] Remove station chart «الكل» and display large measured values in mega units across station screens and reports; 26 tests passed and live Zhamran production/year chart verified.

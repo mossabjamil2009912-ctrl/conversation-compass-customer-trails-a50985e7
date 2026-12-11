@@ -54,3 +54,8 @@ it("no messages are created for an unlinked or opted-out station", async () => {
  await queueCriticalSms({ ...system, sms_alerts: false }, "fault", "a");
  expect(state.rows.size).toBe(0);
 });
+it("new critical SMS is eligible immediately rather than waiting for the next poll", async () => {
+ await queueCriticalSms(system, "fault", "immediate-alert");
+ const row = [...state.rows.values()][0];
+ expect(Date.parse(String(row?.['next_attempt_at']))).toBeLessThanOrEqual(Date.now());
+});

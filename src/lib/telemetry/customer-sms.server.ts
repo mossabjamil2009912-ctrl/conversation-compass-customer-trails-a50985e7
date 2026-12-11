@@ -9,7 +9,7 @@ export async function queueCriticalSms(s: System, kind: AlertKind, alertId: stri
   if (!s.sms_alerts || !phone || !criticalSmsKind(kind)) return;
   const { supabaseAdmin: db } = await import("../db.server");
   const body = `أكتس: ${ALERT_LABELS[kind]} في ${s.customer_name.slice(0, 35) || "منظومتك"}. يرجى التواصل مع الدعم.`;
-  const { error } = await db.from("station_sms").upsert({ system_id: s.id, event_key: `alert:${alertId}:${phone}`, kind: "critical", phone, body }, { onConflict: "event_key", ignoreDuplicates: true });
+  const { error } = await db.from("station_sms").upsert({ system_id: s.id, event_key: `alert:${alertId}:${phone}`, kind: "critical", phone, body, next_attempt_at: new Date().toISOString() }, { onConflict: "event_key", ignoreDuplicates: true });
   if (error) throw new Error("تعذر تسجيل رسالة التنبيه");
 }
 
@@ -73,7 +73,7 @@ export async function prepareWeeklyReports(now = new Date()) {
       const { error: insertError } = await db.from("station_reports").insert({ system_id: s.id, week_end: end, code, snapshot: { name: s.customer_name, start, end, ...measurements, alerts: faults ?? [] }, expires_at: new Date(now.getTime() + 30 * 86400000).toISOString() });
       if (insertError) continue;
     }
-    const { error: smsError } = await db.from("station_sms").upsert({ system_id: s.id, event_key: `weekly:${s.id}:${end}`, phone, kind: "weekly", body: weeklySmsBody(code) }, { onConflict: "event_key", ignoreDuplicates: true });
+    const { error: smsError } = await db.from("station_sms").upsert({ system_id: s.id, event_key: `weekly:${s.id}:${end}`, phone, kind: "weekly", body: weeklySmsBody(code), next_attempt_at: new Date().toISOString() }, { onConflict: "event_key", ignoreDuplicates: true });
     if (smsError) throw new Error("تعذر تجهيز رسالة التقرير");
     prepared++;
   }
