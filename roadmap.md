@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Reconnect GitHub API and n8n after the newest workspace move (03:47 request).
 - [ ] Link station customer phones with protected editing, critical SMS and weekly measured reports; verify delivery logic and schedule.
 - [x] Restore managed 15-minute station poll; production callback verified (anonymous 401, authenticated 200: 2 systems read), list refresh every minute/on close and actual Yemen reading time verified on mobile; 12 tests passed. First timed delivery not yet observed.
 - [x] Remove attention-first station sorting and relative last-contact labels; restore the compact original station counters and daily-production card.
