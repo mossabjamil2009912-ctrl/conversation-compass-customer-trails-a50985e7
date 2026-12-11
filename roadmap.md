@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Set Solis accents to orange (not yellow) and Deye accents to blue in station lists and shared details; 8 monitoring tests passed and real station list/header colors verified at 384px without horizontal overflow; layout and status colors preserved.
 - [x] Reconnect GitHub API after the 07:48 workspace move — connection linked successfully.
 - [x] Give Deye the shared Solis station layout with distinct colors and measured-only readings; 40 tests passed, real empty Deye station tabs and PDF download verified on mobile/desktop, Solis unchanged; device details and unreturned power channels remain unavailable.
 - [x] Reconnect GitHub API after the newest workspace move (03:47 request).

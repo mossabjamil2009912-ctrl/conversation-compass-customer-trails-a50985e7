@@ -437,10 +437,31 @@ body:has(.energy-flow) .app-watermark img { opacity: calc(var(--watermark-opacit
   .flow-panel-active, .flow-led { animation: none !important; }
 }
 
-/* Deye retains the shared station layout; only the brand's semantic color roles differ. */
-:root { --station-deye-primary: oklch(0.48 0.105 190); --station-deye-soft: oklch(0.96 0.02 185); --station-deye-line: oklch(0.73 0.08 185); }
-.dark { --station-deye-primary: oklch(0.78 0.12 185); --station-deye-soft: oklch(0.27 0.04 190); --station-deye-line: oklch(0.48 0.075 185); }
-.station-deye { --primary: var(--station-deye-primary); --ring: var(--station-deye-primary); --flow-load: var(--station-deye-primary); }
-.station-deye .station-header { background: var(--station-deye-soft); border-color: var(--station-deye-line); }
-.station-deye .flow-inverter-art { background: var(--station-deye-soft); border-color: var(--station-deye-line); }
-.station-deye .flow-production > div { border-top: 2px solid var(--station-deye-line); }
+/* Shared station brand roles distinguish brands without changing status/source colors. */
+:root {
+  --station-solis-primary: oklch(0.55 0.16 48);
+  --station-solis-soft: oklch(0.96 0.025 48);
+  --station-solis-line: oklch(0.73 0.14 48);
+  --station-deye-primary: oklch(0.5 0.19 255);
+  --station-deye-soft: oklch(0.96 0.02 255);
+  --station-deye-line: oklch(0.72 0.12 255);
+}
+.dark {
+  --station-solis-primary: oklch(0.78 0.15 48);
+  --station-solis-soft: oklch(0.27 0.04 48);
+  --station-solis-line: oklch(0.55 0.12 48);
+  --station-deye-primary: oklch(0.78 0.12 255);
+  --station-deye-soft: oklch(0.27 0.04 255);
+  --station-deye-line: oklch(0.5 0.12 255);
+}
+.station-solis { --station-brand: var(--station-solis-primary); --station-brand-soft: var(--station-solis-soft); --station-brand-line: var(--station-solis-line); }
+.station-deye { --station-brand: var(--station-deye-primary); --station-brand-soft: var(--station-deye-soft); --station-brand-line: var(--station-deye-line); }
+.station-view { --primary: var(--station-brand); --ring: var(--station-brand); }
+.station-view .station-header, .station-view .flow-inverter-art { background: var(--station-brand-soft); border-color: var(--station-brand-line); }
+.station-view .flow-production > div { border-top: 2px solid var(--station-brand-line); }
+.station-brand-filter { color: var(--station-brand); border-color: var(--station-brand-line); background: var(--station-brand-soft); }
+.station-brand-filter:hover, .station-brand-filter[aria-pressed="true"] { border-color: var(--station-brand); background: var(--station-brand-soft); color: var(--station-brand); }
+.station-brand-filter[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--station-brand); }
+.station-brand-count { background: var(--station-brand-soft); color: var(--station-brand); }
+.station-list-card { border-inline-start: 3px solid var(--station-brand-line); }
+.station-brand-label { color: var(--station-brand); }
