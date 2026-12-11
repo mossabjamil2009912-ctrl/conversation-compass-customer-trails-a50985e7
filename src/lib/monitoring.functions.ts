@@ -43,6 +43,17 @@ export const adminSystems = createServerFn({ method: "POST" })
     return { systems, ...(await details(systems.map((x) => x.id))) };
   });
 
+/** Deliberately public station readings only: no customer contacts or admin actions. */
+export const publicSystems = createServerFn({ method: "POST" }).handler(async () => {
+  const { supabaseAdmin: db } = await import("@/lib/db.server");
+  const { data, error } = await db.from("monitored_systems")
+    .select("id, brand, station_id, customer_name, last_seen_at, expected_daily_kwh, tariff_per_kwh")
+    .eq("active", true).order("created_at", { ascending: false }).limit(500);
+  if (error) throw new Error("تعذر تحميل المحطات");
+  const systems = (data ?? []).map((s) => ({ ...s, customer_phone: "" }));
+  return { systems, ...(await details(systems.map((s) => s.id))) };
+});
+
 export const adminTestSystem = createServerFn({ method: "POST" })
   .inputValidator((d) => Link.parse(d))
   .handler(async ({ data }) => {
@@ -107,16 +118,17 @@ export const adminSyncSolis = createServerFn({ method: "POST" })
 /** Full Soliscloud station view. Staff pass the dashboard password; customers only reach systems on their own phone. */
 export const stationView = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
-    pw: Pw.optional(), systemId: z.string().uuid(),
+    pw: Pw.optional(), publicRead: z.boolean().default(false), systemId: z.string().uuid(),
     part: z.enum(["overview", "chart", "devices", "alarms"]),
     range: z.enum(["day", "month", "year", "total"]).default("day"),
     date: z.string().regex(/^(\d{4}(-\d{2}(-\d{2})?)?)?$/).default(""),
   }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin: db } = await import("@/lib/db.server");
-    const { data: sys } = await db.from("monitored_systems").select("brand, station_id, customer_phone").eq("id", data.systemId).maybeSingle();
+    const { data: sys } = await db.from("monitored_systems").select("brand, station_id, customer_phone, active").eq("id", data.systemId).maybeSingle();
     if (!sys) throw new Error("المنظومة غير موجودة");
-    if (data.pw) await admin(data.pw);
+    if (data.publicRead) { if (!sys.active) throw new Error("غير مصرح"); }
+    else if (data.pw) await admin(data.pw);
     else {
       const { quoteSession } = await import("./quote-access.server");
       const s = await quoteSession(process.env["QUOTE_SESSION_SECRET"]);
@@ -126,7 +138,10 @@ export const stationView = createServerFn({ method: "POST" })
     if (sys.brand !== "solis") return { ok: false as const, error: "العرض المفصل متاح لمحطات Solis حالياً" };
     const S = await import("./telemetry/solis.server");
     try {
-      if (data.part === "overview") return { ok: true as const, overview: await S.solisOverview(sys.station_id) };
+      if (data.part === "overview") {
+        const overview = await S.solisOverview(sys.station_id);
+        return { ok: true as const, overview: data.publicRead ? { ...overview, address: "", lat: null, lng: null } : overview };
+      }
       if (data.part === "chart") return { ok: true as const, chart: await S.solisChart(sys.station_id, data.range, data.date) };
       if (data.part === "devices") return { ok: true as const, devices: await S.solisDevices(sys.station_id) };
       return { ok: true as const, alarms: await S.solisAlarms(sys.station_id) };

@@ -19,16 +19,17 @@ const C = { pv: "var(--flow-solar)", load: "var(--flow-load)", grid: "var(--flow
 const STATE: Record<number, { t: string; c: string }> = { 1: { t: "متصلة", c: "bg-primary/10 text-primary" }, 2: { t: "غير متصلة", c: "bg-muted text-muted-foreground" }, 3: { t: "تنبيه", c: "bg-orange-500/10 text-orange-600" } };
 
 /** SolisCloud-equivalent station screen in the ACTES identity. `pw` absent = customer read-only. */
-export function StationView({ systemId, pw, name, expectedDaily, customer }: { systemId: string; pw?: string; name: string; expectedDaily: number | null; tariff: number; customer?: string | undefined }) {
+export function StationView({ systemId, pw, name, expectedDaily, customer, publicRead = false }: { systemId: string; pw?: string; name: string; expectedDaily: number | null; tariff: number; customer?: string | undefined; publicRead?: boolean }) {
   const [tab, setTab] = useState<Tab>("overview");
   useBackLayer(tab !== "overview", () => setTab("overview"));
   const fn = useServerFn(stationView);
-  const get = (part: "overview" | "chart" | "devices" | "alarms", range: Range = "day", date = "") => fn({ data: { pw, systemId, part, range, date } });
-  const ov = useQuery({ queryKey: ["st-ov", systemId], queryFn: () => get("overview"), refetchInterval: 60_000 });
+  const cacheId = publicRead ? `public:${systemId}` : systemId;
+  const get = (part: "overview" | "chart" | "devices" | "alarms", range: Range = "day", date = "") => fn({ data: { pw, publicRead, systemId, part, range, date } });
+  const ov = useQuery({ queryKey: ["st-ov", systemId, publicRead], queryFn: () => get("overview"), refetchInterval: 60_000 });
   const overview = ov.data?.ok ? ov.data.overview : undefined;
   const stationName = name.trim() || overview?.name || "—";
   const o = overview ? { ...overview, name: stationName } : undefined;
-  const al = useQuery({ queryKey: ["st-al", systemId], queryFn: () => get("alarms"), refetchInterval: 60_000 });
+  const al = useQuery({ queryKey: ["st-al", cacheId], queryFn: () => get("alarms"), refetchInterval: 60_000 });
   const openAl = (al.data?.ok ? al.data.alarms ?? [] : []).filter((a) => a.open);
   const danger = openAl.some((a) => a.level >= 3);
   const [why, setWhy] = useState(false);
@@ -51,11 +52,11 @@ export function StationView({ systemId, pw, name, expectedDaily, customer }: { s
     </div>
     {ov.isLoading ? <p role="status" className="text-sm text-muted-foreground">جارٍ التحميل...</p> : ov.data && !ov.data.ok ? <p role="alert" className="text-sm text-destructive">{ov.data.error}</p> : ov.isError ? <p role="alert" className="text-sm text-destructive">تعذر التحميل</p> : o && <>
       {tab === "overview" && <Overview o={o} alarm={openAl[0] ? { message: alarmAr(openAl.reduce((highest, a) => a.level > highest.level ? a : highest, openAl[0]).msg), level: danger ? 3 : openAl[0].level } : undefined} alarmsKnown={al.data?.ok === true} />}
-      {tab === "charts" && <Charts get={get} id={systemId} />}
-      {tab === "devices" && <Devices get={get} id={systemId} only="all" />}
-      {tab === "battery" && <><BatteryDay get={get} id={systemId} /><Devices get={get} id={systemId} only="battery" /></>}
-      {tab === "alarms" && <Alarms get={get} id={systemId} />}
-      {tab === "sim" && <Sim get={get} id={systemId} expectedDaily={expectedDaily} />}
+      {tab === "charts" && <Charts get={get} id={cacheId} />}
+      {tab === "devices" && <Devices get={get} id={cacheId} only="all" />}
+      {tab === "battery" && <><BatteryDay get={get} id={cacheId} /><Devices get={get} id={cacheId} only="battery" /></>}
+      {tab === "alarms" && <Alarms get={get} id={cacheId} />}
+      {tab === "sim" && <Sim get={get} id={cacheId} expectedDaily={expectedDaily} />}
       {tab === "info" && <Info o={o} customer={customer} expectedDaily={expectedDaily} />}
     </>}
   </div>;

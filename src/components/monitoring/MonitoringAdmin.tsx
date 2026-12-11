@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { adminSyncSolis, adminRemoveSystem, adminSaveSystem, adminSystems, adminTestSystem } from "@/lib/monitoring.functions";
+import { adminSyncSolis, adminRemoveSystem, adminSaveSystem, adminSystems, adminTestSystem, publicSystems } from "@/lib/monitoring.functions";
 import { BRANDS, type Brand } from "@/lib/telemetry/types";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { SystemDashboard } from "./SystemDashboard";
@@ -12,11 +12,12 @@ import { StationView } from "./station/StationView";
 type Filter = "all" | "ok" | "alert" | "offline";
 
 /** Staff: link customers' inverters and see every system's state. */
-export function MonitoringAdmin({ pw }: { pw: string }) {
+export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly?: boolean }) {
   const qc = useQueryClient();
   const list = useServerFn(adminSystems), test = useServerFn(adminTestSystem), save = useServerFn(adminSaveSystem), remove = useServerFn(adminRemoveSystem), sync = useServerFn(adminSyncSolis);
   const [syncMsg, setSyncMsg] = useState("");
-  const q = useQuery({ queryKey: ["admin-systems"], queryFn: () => list({ data: { pw } }), refetchInterval: 180_000 });
+  const publicList = useServerFn(publicSystems);
+  const q = useQuery({ queryKey: [readOnly ? "public-systems" : "admin-systems"], queryFn: () => readOnly ? publicList() : list({ data: { pw } }), refetchInterval: 180_000 });
   const [adding, setAdding] = useState(false), [open, setOpen] = useState<string | null>(null), [filter, setFilter] = useState<Filter>("all"), [brandF, setBrandF] = useState<Brand | "all">("all");
   const [form, setForm] = useState({ name: "", phone: "", brand: "deye" as Brand, stationId: "", serial: "", expected: "", tariff: "" });
   const [msg, setMsg] = useState(""), [search, setSearch] = useState("");
@@ -30,7 +31,7 @@ export function MonitoringAdmin({ pw }: { pw: string }) {
   });
   const del = useMutation({ mutationFn: (id: string) => remove({ data: { pw, id } }), onSuccess: () => { setOpen(null); void qc.invalidateQueries({ queryKey: ["admin-systems"] }); } });
   // Auto-sync SolisCloud stations every 3 minutes while this screen is open (owner removed the manual button).
-  useQuery({ queryKey: ["solis-autosync"], queryFn: async () => { const r = await sync({ data: { pw } }); setSyncMsg(r.ok ? "" : r.error); if (r.ok && r.added) void qc.invalidateQueries({ queryKey: ["admin-systems"] }); return r.ok; }, refetchInterval: 180_000 });
+  useQuery({ queryKey: ["solis-autosync"], enabled: !readOnly, queryFn: async () => { const r = await sync({ data: { pw } }); setSyncMsg(r.ok ? "" : r.error); if (r.ok && r.added) void qc.invalidateQueries({ queryKey: ["admin-systems"] }); return r.ok; }, refetchInterval: 180_000 });
   const [why, setWhy] = useState<string | null>(null);
   const d = q.data;
   const stateOf = (id: string, seen: string | null): Filter => d?.alerts.some((a) => a.system_id === id) ? "alert" : seen && Date.now() - Date.parse(seen) < 6 * 3.6e6 ? "ok" : "offline";
@@ -40,13 +41,13 @@ export function MonitoringAdmin({ pw }: { pw: string }) {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   return <div dir="rtl" className="mx-auto grid w-full max-w-2xl gap-3 p-3">
     <div className="flex flex-wrap items-center gap-2">
-      <Button onClick={() => { setAdding(true); setMsg(""); }}>ربط منظومة عميل</Button>
+      {!readOnly && <Button onClick={() => { setAdding(true); setMsg(""); }}>ربط منظومة عميل</Button>}
       <select aria-label="الحالة" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="h-7 rounded-full border border-input bg-background px-2 text-xs">{(Object.keys(label) as Filter[]).map((k) => <option key={k} value={k}>{label[k]}</option>)}</select>
     </div>
     <div role="group" aria-label="الماركة" className="flex gap-1.5">
       {(["solis", "deye"] as Brand[]).map((b) => { const on = brandF === b, n = (d?.systems ?? []).filter((s) => s.brand === b).length; return <button key={b} type="button" aria-pressed={on} onClick={() => setBrandF(on ? "all" : b)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/50"}`}><span dir="ltr">{b === "solis" ? "Solis" : "Deye"}</span><span className={`rounded-full px-1.5 text-[10px] ${on ? "bg-primary-foreground/20" : "bg-muted"}`}>{n}</span></button>; })}
     </div>
-    <Input aria-label="بحث" placeholder="بحث باسم المحطة أو الجوال" value={search} onChange={(e) => setSearch(e.target.value)} />
+    <Input aria-label="بحث" placeholder={readOnly ? "بحث باسم المحطة" : "بحث باسم المحطة أو الجوال"} value={search} onChange={(e) => setSearch(e.target.value)} />
     {d && <div className="grid grid-cols-5 gap-1.5 text-center">
       {([["المحطات", d.systems.length, "all"], ["تعمل", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "ok").length, "ok"], ["تنبيه", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "alert").length, "alert"], ["متوقفة", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "offline").length, "offline"]] as const).map(([l, n, k]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={`rounded-xl border px-1 py-1 ${filter === k ? "border-primary" : "border-border"}`}><p className="text-[10px] text-muted-foreground">{l}</p><b className="text-xs">{n}</b></button>)}
       <div className="rounded-xl border border-border px-1 py-1.5"><p className="text-[11px] text-muted-foreground">إنتاج اليوم</p><b className="text-sm" dir="ltr">{Math.round(d.latest.reduce((a, r) => a + Number(r?.day_pv_kwh ?? 0), 0)).toLocaleString("en")}</b></div>
@@ -80,9 +81,9 @@ export function MonitoringAdmin({ pw }: { pw: string }) {
       <div className="mx-auto grid max-w-2xl gap-3">
         <div className="flex items-center justify-between"><h2 className="font-bold">{sel.customer_name || sel.customer_phone}</h2><Button variant="ghost" onClick={() => setOpen(null)}>إغلاق</Button></div>
         {sel.brand === "solis"
-          ? <StationView systemId={sel.id} pw={pw} name={sel.customer_name || sel.station_id} customer={sel.customer_phone || undefined} tariff={Number(sel.tariff_per_kwh)} expectedDaily={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />
+          ? <StationView systemId={sel.id} pw={pw} publicRead={readOnly} name={sel.customer_name || sel.station_id} customer={sel.customer_phone || undefined} tariff={Number(sel.tariff_per_kwh)} expectedDaily={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />
           : <SystemDashboard id={sel.id} data={d} tariff={Number(sel.tariff_per_kwh)} expected={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />}
-        <Button variant="destructive" onClick={() => { if (confirm("إلغاء ربط هذه المنظومة؟")) del.mutate(sel.id); }}>إلغاء الربط</Button>
+        {!readOnly && <Button variant="destructive" onClick={() => { if (confirm("إلغاء ربط هذه المنظومة؟")) del.mutate(sel.id); }}>إلغاء الربط</Button>}
       </div>
     </div>}
   </div>;

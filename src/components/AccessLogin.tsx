@@ -11,6 +11,7 @@ import logo from "@/assets/actes-logo.png";
 import { enterRememberedAdmin, rememberedAdmin } from "@/lib/remembered-admin";
 import { markCustomerPathFromApp } from "@/lib/customer-path";
 import { useBackLayer } from "@/lib/use-back-layer";
+import { MonitoringAdmin } from "@/components/monitoring/MonitoringAdmin";
 
 const HUB_ITEMS: [string, string][] = [["adminQuotes", "إرشيف عروض الإدارة"], ["customerQuotes", "إرشيف عروض العملاء"], ["team", "فريق الإدارة"], ["customerSettings", "إعدادات مسار العملاء"], ["monitoring", "متابعة محطات العملاء"]];
 const PATH_CARD_CLASS = "h-12 min-w-0 justify-start gap-2 whitespace-normal px-3 py-2 text-xs leading-4 text-start";
@@ -24,6 +25,8 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
   const [userPath, setUserPath] = useState<"admin" | "customer" | null>(null);
   const [hubView, setHubView] = useState<string | null>(null);
   const [holding, setHolding] = useState(false);
+  const [monitoring, setMonitoring] = useState(false);
+  useBackLayer(monitoring, () => setMonitoring(false));
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const WRONG = "تعذر الدخول؛ تحقق من كلمة المرور والاتصال";
   const submit = async (sec: CrmSection) => {
@@ -57,6 +60,14 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
     cancelHold(); setHolding(true);
     holdTimer.current = setTimeout(() => { holdTimer.current = null; setHolding(false); void submit(section); }, 3000);
   };
+  if (monitoring) return <main dir="rtl" className="min-h-screen bg-background">
+    <header className="flex items-center gap-3 border-b border-border p-3">
+      <Button variant="ghost" size="icon" aria-label="الرجوع" onClick={() => setMonitoring(false)}><ArrowRight /></Button>
+      <h1 className="text-base font-bold">متابعة محطات العملاء</h1>
+      <span className="logo-fx ms-auto"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>
+    </header>
+    <MonitoringAdmin pw="" readOnly />
+  </main>;
   return <main dir="rtl" className="flex min-h-screen items-center justify-center bg-background p-6">
     <FrontendRedirect />
     <div className="w-full max-w-sm space-y-6">
@@ -82,15 +93,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
             finally { setBusy(false); }
           }}><Icon />{sectionLabels[item]}</Button>;
         })}
-        <Button variant="outline" className="h-14 justify-start px-5" disabled={busy} onClick={async () => {
-          setSection('user'); setPassword(rememberedAdmin() ?? ''); setUserPath(null); setHubView('monitoring'); setError('');
-          setBusy(true);
-          try {
-            const saved = await enterRememberedAdmin((p) => login({ data: { mode: 'admin', password: p } }));
-            if (saved) { sessionStorage.setItem('actes_hub_view', 'monitoring'); onOk('admin', saved, 'user'); }
-          } catch { /* fall back to the password form */ }
-          finally { setBusy(false); }
-        }}><Activity />متابعة محطات العملاء</Button>
+        <Button variant="outline" className="h-14 justify-start px-5" disabled={busy} onClick={() => setMonitoring(true)}><Activity />متابعة محطات العملاء</Button>
         <Button variant={section === 'admin' ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === 'admin'} disabled={busy} onClick={() => { setSection('admin'); setPassword(rememberedAdmin() ?? ''); setUserPath(null); setHubView(null); setError(''); }}><ShieldCheck />{sectionLabels.admin}</Button>
       </div>}
       {section === 'user' && !userPath && !hubView && !busy && <div className="grid grid-cols-2 gap-2">
@@ -100,7 +103,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
         <Button variant="outline" className={PATH_CARD_CLASS} asChild><Link to="/customer" onClick={markCustomerPathFromApp}><Users className="text-primary" /><span>مسار العملاء</span></Link></Button>
         {HUB_ITEMS.map(([k, l]) => {
           const Icon = k === 'monitoring' ? Activity : k === 'team' ? Users : k === 'customerSettings' ? Settings : Archive;
-          return <Button key={k} variant="outline" className={PATH_CARD_CLASS} onClick={() => { setHubView(k); setUserPath(null); setError(''); }}><Icon className="text-muted-foreground" /><span>{l}</span></Button>;
+          return <Button key={k} variant="outline" className={PATH_CARD_CLASS} onClick={() => { if (k === 'monitoring') { setMonitoring(true); return; } setHubView(k); setUserPath(null); setError(''); }}><Icon className="text-muted-foreground" /><span>{l}</span></Button>;
         })}
       </div>}
       {section === 'user' && userPath === 'admin' && !busy && <UserLoginForm onOk={() => onOk('user', '', 'user')} />}

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Open «متابعة محطات العملاء» without a password, with read-only station access and protected customer contacts/admin actions.
 - [x] Rename the Zhamran station to «ظمران سنتر (سعوان - صنعاء)» and prefer the saved ACTES name in station views.
 - [x] Reconnect Firebase Cloud Messaging (including web push), GitHub API and n8n afresh after the latest workspace move.
 - [x] Enhanced ACTES energy-flow diagram: devices, live particles, measured-source summary, SOC bands and responsive production cards; verified with live Solis readings on mobile/desktop, dark mode and reduced motion.
