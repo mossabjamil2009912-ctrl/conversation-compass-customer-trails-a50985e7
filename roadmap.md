@@ -8,3 +8,5 @@
 - [ ] Monitoring: open a Solis station in the preview and confirm every section renders with live numbers
 
 - [x] محطات العملاء: محاكاة تدفق الكهرباء أولاً، بطاقات أصغر، تصحيح الخانات، زرّا Solis وDeye
+- [x] Restore into new account: code, data, files, connectors, secrets
+- [ ] Recreate scheduled jobs (study SMS every minute, daily GitHub backup, 15-min station poll)
