@@ -5,3 +5,4 @@
 - Solis station screen opens on a live animated power-flow diagram (PowerFlow.tsx); values and signs come straight from SolisCloud (battery<0 discharging, psum<0 buying), incomes expanded from their M/K units, CO2 converted from kg. Why: owner wants a SolisCloud-like first screen with no estimated figures.
 - Energy-flow source summaries display measured kW, while only the explicitly labeled battery charge displays SOC percent. Why: source-input shares must not be mistaken for battery charge or inferred load coverage.
 - Energy-flow connectors use thin tracks and small unfiltered motion particles without arrows; retain measured sign-based directions and reduced-motion handling. Why: prevent stacked effects from obscuring the live flow.
+- Station list sorts offline stations last; station photos come from `STATION_PHOTOS` in MonitoringAdmin. Why: owner wants offline stations at the bottom and a photo circle for known stations.
