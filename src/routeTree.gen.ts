@@ -40,6 +40,7 @@ import { Route as ApiPublicCrmMediaRouteImport } from './routes/api/public/crm-m
 import { Route as ApiPublicCustomerLinkRouteImport } from './routes/api/public/customer-link'
 import { Route as ApiPublicDesktopAppRouteImport } from './routes/api/public/desktop-app'
 import { Route as ApiPublicHeaderImageRouteImport } from './routes/api/public/header-image'
+import { Route as ApiPublicJobsCatalogSyncRouteImport } from './routes/api/public/jobs/catalog-sync'
 import { Route as ApiPublicJobsGithubBackupRouteImport } from './routes/api/public/jobs/github-backup'
 import { Route as ApiPublicJobsStationWeeklyRouteImport } from './routes/api/public/jobs/station-weekly'
 import { Route as ApiPublicJobsStudySmsRouteImport } from './routes/api/public/jobs/study-sms'
@@ -203,6 +204,12 @@ const ApiPublicHeaderImageRoute = ApiPublicHeaderImageRouteImport.update({
   path: '/api/public/header-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsCatalogSyncRoute =
+  ApiPublicJobsCatalogSyncRouteImport.update({
+    id: '/api/public/jobs/catalog-sync',
+    path: '/api/public/jobs/catalog-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsGithubBackupRoute =
   ApiPublicJobsGithubBackupRouteImport.update({
     id: '/api/public/jobs/github-backup',
@@ -259,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/api/public/customer-link': typeof ApiPublicCustomerLinkRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
+  '/api/public/jobs/catalog-sync': typeof ApiPublicJobsCatalogSyncRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
   '/api/public/jobs/station-weekly': typeof ApiPublicJobsStationWeeklyRoute
   '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
@@ -295,6 +303,7 @@ export interface FileRoutesByTo {
   '/api/public/customer-link': typeof ApiPublicCustomerLinkRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
+  '/api/public/jobs/catalog-sync': typeof ApiPublicJobsCatalogSyncRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
   '/api/public/jobs/station-weekly': typeof ApiPublicJobsStationWeeklyRoute
   '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
@@ -333,6 +342,7 @@ export interface FileRoutesById {
   '/api/public/customer-link': typeof ApiPublicCustomerLinkRoute
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
+  '/api/public/jobs/catalog-sync': typeof ApiPublicJobsCatalogSyncRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
   '/api/public/jobs/station-weekly': typeof ApiPublicJobsStationWeeklyRoute
   '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/api/public/customer-link'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
+    | '/api/public/jobs/catalog-sync'
     | '/api/public/jobs/github-backup'
     | '/api/public/jobs/station-weekly'
     | '/api/public/jobs/study-sms'
@@ -408,6 +419,7 @@ export interface FileRouteTypes {
     | '/api/public/customer-link'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
+    | '/api/public/jobs/catalog-sync'
     | '/api/public/jobs/github-backup'
     | '/api/public/jobs/station-weekly'
     | '/api/public/jobs/study-sms'
@@ -445,6 +457,7 @@ export interface FileRouteTypes {
     | '/api/public/customer-link'
     | '/api/public/desktop-app'
     | '/api/public/header-image'
+    | '/api/public/jobs/catalog-sync'
     | '/api/public/jobs/github-backup'
     | '/api/public/jobs/station-weekly'
     | '/api/public/jobs/study-sms'
@@ -481,6 +494,7 @@ export interface RootRouteChildren {
   ApiPublicCustomerLinkRoute: typeof ApiPublicCustomerLinkRoute
   ApiPublicDesktopAppRoute: typeof ApiPublicDesktopAppRoute
   ApiPublicHeaderImageRoute: typeof ApiPublicHeaderImageRoute
+  ApiPublicJobsCatalogSyncRoute: typeof ApiPublicJobsCatalogSyncRoute
   ApiPublicJobsGithubBackupRoute: typeof ApiPublicJobsGithubBackupRoute
   ApiPublicJobsStationWeeklyRoute: typeof ApiPublicJobsStationWeeklyRoute
   ApiPublicJobsStudySmsRoute: typeof ApiPublicJobsStudySmsRoute
@@ -706,6 +720,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHeaderImageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/catalog-sync': {
+      id: '/api/public/jobs/catalog-sync'
+      path: '/api/public/jobs/catalog-sync'
+      fullPath: '/api/public/jobs/catalog-sync'
+      preLoaderRoute: typeof ApiPublicJobsCatalogSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/github-backup': {
       id: '/api/public/jobs/github-backup'
       path: '/api/public/jobs/github-backup'
@@ -779,6 +800,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicCustomerLinkRoute: ApiPublicCustomerLinkRoute,
   ApiPublicDesktopAppRoute: ApiPublicDesktopAppRoute,
   ApiPublicHeaderImageRoute: ApiPublicHeaderImageRoute,
+  ApiPublicJobsCatalogSyncRoute: ApiPublicJobsCatalogSyncRoute,
   ApiPublicJobsGithubBackupRoute: ApiPublicJobsGithubBackupRoute,
   ApiPublicJobsStationWeeklyRoute: ApiPublicJobsStationWeeklyRoute,
   ApiPublicJobsStudySmsRoute: ApiPublicJobsStudySmsRoute,

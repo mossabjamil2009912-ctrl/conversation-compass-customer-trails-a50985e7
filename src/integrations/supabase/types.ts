@@ -558,6 +558,28 @@ export type Database = {
           },
         ]
       }
+      catalog_sync_skips: {
+        Row: {
+          created_at: string
+          reason: string
+          source_id: string
+          source_rev: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          reason: string
+          source_id: string
+          source_rev?: string | null
+        }
+        Update: {
+          created_at?: string
+          reason?: string
+          source_id?: string
+          source_rev?: string | null
+        }
+        Relationships: []
+      }
       catalogs: {
         Row: {
           category_id: string | null
@@ -565,10 +587,13 @@ export type Database = {
           created_at: string
           description: string
           file_path: string
+          file_sha256: string | null
           id: string
           keywords: string
           language: string
           page_count: number
+          source_id: string | null
+          source_rev: string | null
           title: string
         }
         ComputedFields: never
@@ -578,10 +603,13 @@ export type Database = {
           created_at?: string
           description?: string
           file_path: string
+          file_sha256?: string | null
           id?: string
           keywords?: string
           language?: string
           page_count?: number
+          source_id?: string | null
+          source_rev?: string | null
           title: string
         }
         Update: {
@@ -590,10 +618,13 @@ export type Database = {
           created_at?: string
           description?: string
           file_path?: string
+          file_sha256?: string | null
           id?: string
           keywords?: string
           language?: string
           page_count?: number
+          source_id?: string | null
+          source_rev?: string | null
           title?: string
         }
         Relationships: [

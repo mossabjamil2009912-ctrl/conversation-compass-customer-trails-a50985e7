@@ -183,3 +183,12 @@ export const deleteCatalogCategory = createServerFn({ method: "POST" })
     await sb.from("catalog_categories").delete().eq("id", data.id);
     return { ok: true };
   });
+
+/** Staff: pull new or changed catalogs from the catalog site now. */
+export const syncCatalogSite = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ pw: z.string() }).parse(d))
+  .handler(async ({ data }) => {
+    check(data.pw);
+    const { syncRemoteCatalogs } = await import("@/lib/catalog-sync.server");
+    return syncRemoteCatalogs(3);
+  });
