@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { adminSyncSolis, adminRemoveSystem, adminSaveSystem, adminSystems, adminTestSystem, publicSystems } from "@/lib/monitoring.functions";
+import { adminSyncDeye, adminSyncSolis, adminRemoveSystem, adminSaveSystem, adminSystems, adminTestSystem, publicSystems } from "@/lib/monitoring.functions";
 import { BRANDS, type Brand } from "@/lib/telemetry/types";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { StationCustomerLink } from "./StationCustomerLink";
@@ -21,7 +21,7 @@ type Filter = "all" | "ok" | "alert" | "offline";
 /** Staff: link customers' inverters and see every system's state. */
 export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly?: boolean }) {
   const qc = useQueryClient();
-  const list = useServerFn(adminSystems), test = useServerFn(adminTestSystem), save = useServerFn(adminSaveSystem), remove = useServerFn(adminRemoveSystem), sync = useServerFn(adminSyncSolis);
+  const list = useServerFn(adminSystems), test = useServerFn(adminTestSystem), save = useServerFn(adminSaveSystem), remove = useServerFn(adminRemoveSystem), sync = useServerFn(adminSyncSolis), syncDeye = useServerFn(adminSyncDeye);
   const [syncMsg, setSyncMsg] = useState("");
   const publicList = useServerFn(publicSystems);
   const q = useQuery({ queryKey: [readOnly ? "public-systems" : "admin-systems"], queryFn: () => readOnly ? publicList() : list({ data: { pw } }), refetchInterval: 60_000 });
@@ -38,8 +38,8 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
     onError: (e) => setMsg(e instanceof Error ? e.message : "تعذر الحفظ"),
   });
   const del = useMutation({ mutationFn: (id: string) => remove({ data: { pw, id } }), onSuccess: () => { setOpen(null); void qc.invalidateQueries({ queryKey: ["admin-systems"] }); } });
-  // Auto-sync SolisCloud stations every 3 minutes while this screen is open (owner removed the manual button).
-  useQuery({ queryKey: ["solis-autosync"], enabled: !readOnly, queryFn: async () => { const r = await sync({ data: { pw } }); setSyncMsg(r.ok ? "" : r.error); if (r.ok && r.added) void qc.invalidateQueries({ queryKey: ["admin-systems"] }); return r.ok; }, refetchInterval: 180_000 });
+  // Auto-sync SolisCloud and Deye Cloud stations every 3 minutes while this screen is open (owner removed the manual button).
+  useQuery({ queryKey: ["solis-autosync"], enabled: !readOnly, queryFn: async () => { const [r, rd] = await Promise.all([sync({ data: { pw } }), syncDeye({ data: { pw } })]); setSyncMsg(r.ok ? "" : r.error); if ((r.ok && r.added) || (rd.ok && rd.added)) void qc.invalidateQueries({ queryKey: ["admin-systems"] }); return r.ok; }, refetchInterval: 180_000 });
   const d = q.data;
   const stateOf = (id: string, seen: string | null): Filter => d?.alerts.some((a) => a.system_id === id) ? "alert" : seen && Date.now() - Date.parse(seen) < 6 * 3.6e6 ? "ok" : "offline";
   const label: Record<Filter, string> = { all: "الكل", ok: "تعمل", alert: "تنبيه", offline: "غير متصلة" };
@@ -76,7 +76,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
         <Input aria-label="اسم العميل" placeholder="اسم العميل" value={form.name} onChange={set("name")} />
         <Input aria-label="جوال العميل" placeholder="جوال العميل (77xxxxxxx)" inputMode="tel" value={form.phone} onChange={set("phone")} />
         <select aria-label="ماركة الإنفرتر" value={form.brand} onChange={set("brand")} className="h-9 rounded-md border border-input bg-background px-2 text-sm">{BRANDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</select>
-        <Input aria-label="رقم المحطة" placeholder={form.brand === "deye" ? "رقم المحطة في Solarman" : "رقم المحطة في Soliscloud"} value={form.stationId} onChange={set("stationId")} />
+        <Input aria-label="رقم المحطة" placeholder={form.brand === "deye" ? "رقم المحطة في Deye Cloud" : "رقم المحطة في Soliscloud"} value={form.stationId} onChange={set("stationId")} />
         {form.brand === "solis" && <Input aria-label="الرقم التسلسلي للإنفرتر" placeholder="الرقم التسلسلي للإنفرتر (SN)" value={form.serial} onChange={set("serial")} />}
         <Input aria-label="الإنتاج المتوقع يومياً" placeholder="الإنتاج المتوقع يومياً kWh (من دراسة الأداء)" inputMode="decimal" value={form.expected} onChange={set("expected")} />
                 {msg && <p role="status" className="text-sm">{msg}</p>}

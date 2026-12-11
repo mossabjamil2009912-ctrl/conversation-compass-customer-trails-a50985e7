@@ -11,6 +11,8 @@ const yemenDay = (iso: string) => new Date(Date.parse(iso) + 3 * 3.6e6).toISOStr
 /** Poll every active system, store readings + daily summary, then open/resolve alerts. */
 export async function pollAll() {
   const { supabaseAdmin: db } = await import("@/lib/db.server");
+  const { syncAccountStations } = await import("./station-sync.server");
+  for (const b of ["solis", "deye"] as const) await syncAccountStations(b).catch((e) => console.error(b, "sync", e instanceof Error ? e.message : e));
   const { data: systems } = await db.from("monitored_systems").select("*").eq("active", true).limit(500);
   const now = new Date().toISOString();
   let ok = 0, failed = 0;
