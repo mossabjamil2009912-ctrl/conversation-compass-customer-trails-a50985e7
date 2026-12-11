@@ -31,9 +31,19 @@ it("preserves the returned station order instead of prioritizing faults or lost 
  render(<QueryClientProvider client={client}><MonitoringAdmin pw="" readOnly /></QueryClientProvider>);
  const stationOrder = () => screen.getAllByRole("button").filter(b => /healthy-first|offline-second|fault-third/.test(b.textContent ?? "")).map(b => b.textContent?.match(/healthy-first|offline-second|fault-third/)?.[0]);
  await waitFor(() => expect(stationOrder()).toEqual(["healthy-first", "offline-second", "fault-third"]));
- fireEvent.change(screen.getByRole("combobox", { name: "الحالة" }), { target: { value: "offline" } });
+ fireEvent.click(screen.getByRole("button", { name: /متوقفة/ }));
  expect(stationOrder()).toEqual(["offline-second"]);
- fireEvent.change(screen.getByRole("combobox", { name: "الحالة" }), { target: { value: "all" } });
+ fireEvent.click(screen.getByRole("button", { name: /المحطات/ }));
  expect(stationOrder()).toEqual(["healthy-first", "offline-second", "fault-third"]);
+ client.clear();
+});
+it("shows failure details only under the alert filter", async () => {
+ api.public.mockResolvedValue({ systems: [{ id: "f", last_seen_at: null, customer_name: "f", customer_phone: "", brand: "solis", station_id: "f" }], latest: [], days: [], alerts: [{ id: "a", system_id: "f", kind: "fault", detail: "عطل الإنفرتر" }] });
+ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+ render(<QueryClientProvider client={client}><MonitoringAdmin pw="" readOnly /></QueryClientProvider>);
+ await screen.findByRole("button", { name: /^تنبيه/ });
+ expect(screen.queryByText("عطل الإنفرتر")).toBeNull();
+ fireEvent.click(screen.getByRole("button", { name: /^تنبيه/ }));
+ expect(screen.getByText("عطل الإنفرتر")).toBeTruthy();
  client.clear();
 });
