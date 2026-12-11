@@ -26,9 +26,19 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
   const [hubView, setHubView] = useState<string | null>(null);
   const [holding, setHolding] = useState(false);
   const [monitoring, setMonitoring] = useState(false);
+  const [monitoringPassword, setMonitoringPassword] = useState("");
   useBackLayer(monitoring, () => setMonitoring(false));
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const WRONG = "تعذر الدخول؛ تحقق من كلمة المرور والاتصال";
+  const openMonitoring = async () => {
+    setBusy(true); setError(""); setMonitoringPassword("");
+    try {
+      const saved = await enterRememberedAdmin((p) => login({ data: { mode: "admin", password: p } }));
+      setMonitoringPassword(saved ?? "");
+      setMonitoring(true);
+    } catch { setError(WRONG); }
+    finally { setBusy(false); }
+  };
   const submit = async (sec: CrmSection) => {
     setBusy(true); setError("");
     try { const result = await login({ data: { mode: "admin", password } }); if (sec === "user" && hubView) sessionStorage.setItem("actes_hub_view", hubView); onOk(result.mode, password, sec); }
@@ -66,7 +76,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
       <h1 className="text-base font-bold">متابعة محطات العملاء</h1>
       <span className="logo-fx ms-auto"><img src={logo} alt="أكتس" className="h-9 w-auto" /></span>
     </header>
-    <MonitoringAdmin pw="" readOnly />
+    <MonitoringAdmin pw={monitoringPassword} readOnly={!monitoringPassword} />
   </main>;
   return <main dir="rtl" className="flex min-h-screen items-center justify-center bg-background p-6">
     <FrontendRedirect />
@@ -93,7 +103,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
             finally { setBusy(false); }
           }}><Icon />{sectionLabels[item]}</Button>;
         })}
-        <Button variant="outline" className="h-14 justify-start px-5" disabled={busy} onClick={() => setMonitoring(true)}><Activity />متابعة محطات العملاء</Button>
+        <Button variant="outline" className="h-14 justify-start px-5" disabled={busy} onClick={() => void openMonitoring()}><Activity />متابعة محطات العملاء</Button>
         <Button variant={section === 'admin' ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === 'admin'} disabled={busy} onClick={() => { setSection('admin'); setPassword(rememberedAdmin() ?? ''); setUserPath(null); setHubView(null); setError(''); }}><ShieldCheck />{sectionLabels.admin}</Button>
       </div>}
       {section === 'user' && !userPath && !hubView && !busy && <div className="grid grid-cols-2 gap-2">
@@ -103,7 +113,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
         <Button variant="outline" className={PATH_CARD_CLASS} asChild><Link to="/customer" onClick={markCustomerPathFromApp}><Users className="text-primary" /><span>مسار العملاء</span></Link></Button>
         {HUB_ITEMS.map(([k, l]) => {
           const Icon = k === 'monitoring' ? Activity : k === 'team' ? Users : k === 'customerSettings' ? Settings : Archive;
-          return <Button key={k} variant="outline" className={PATH_CARD_CLASS} onClick={() => { if (k === 'monitoring') { setMonitoring(true); return; } setHubView(k); setUserPath(null); setError(''); }}><Icon className="text-muted-foreground" /><span>{l}</span></Button>;
+          return <Button key={k} variant="outline" className={PATH_CARD_CLASS} onClick={() => { if (k === 'monitoring') { void openMonitoring(); return; } setHubView(k); setUserPath(null); setError(''); }}><Icon className="text-muted-foreground" /><span>{l}</span></Button>;
         })}
       </div>}
       {section === 'user' && userPath === 'admin' && !busy && <UserLoginForm onOk={() => onOk('user', '', 'user')} />}
@@ -122,6 +132,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
           <span className="relative">{busy ? "جاري الدخول..." : "دخول"}</span>
         </Button>
       </form>}
+      {error && !section && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {busy && <p role="status" className="text-center text-sm text-muted-foreground">جاري الدخول...</p>}
     </div>
   </main>;

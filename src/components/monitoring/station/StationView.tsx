@@ -7,7 +7,7 @@ import logo from "@/assets/actes-logo.png";
 import { stationView } from "@/lib/monitoring.functions";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { PowerFlow } from "./PowerFlow";
-import { alarmAr, shiftDate, todayFor, type Range } from "./station-utils";
+import { alarmAr, shiftDate, stationAddress, todayFor, type Range } from "./station-utils";
 
 type Tab = "overview" | "charts" | "devices" | "battery" | "alarms" | "info" | "sim";
 const TABS: { id: Tab; l: string }[] = [
@@ -28,7 +28,7 @@ export function StationView({ systemId, pw, name, expectedDaily, customer, publi
   const ov = useQuery({ queryKey: ["st-ov", systemId, publicRead], queryFn: () => get("overview"), refetchInterval: 60_000 });
   const overview = ov.data?.ok ? ov.data.overview : undefined;
   const stationName = name.trim() || overview?.name || "—";
-  const o = overview ? { ...overview, name: stationName } : undefined;
+  const o = overview ? { ...overview, name: stationName, address: stationAddress(systemId, overview.address) } : undefined;
   const al = useQuery({ queryKey: ["st-al", cacheId], queryFn: () => get("alarms"), refetchInterval: 60_000 });
   const openAl = (al.data?.ok ? al.data.alarms ?? [] : []).filter((a) => a.open);
   const danger = openAl.some((a) => a.level >= 3);

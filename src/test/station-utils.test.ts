@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { alarmAr, shiftDate, batteryBand, flowDirection, flowDuration, flowSummary, isYemenNight, type FlowReadings } from "@/components/monitoring/station/station-utils";
+import { alarmAr, shiftDate, stationAddress, batteryBand, flowDirection, flowDuration, flowSummary, isYemenNight, type FlowReadings } from "@/components/monitoring/station/station-utils";
+
+describe("owner-confirmed station location", () => {
+  it("uses the approved Saawan–Sanaa site for Zhamran even without a live address", () => {
+    expect(stationAddress("667af24a-6de6-4916-88fc-b1447798adec", "Sana'a Governorate")).toBe("سعوان - صنعاء");
+    expect(stationAddress("667af24a-6de6-4916-88fc-b1447798adec", "")).toBe("سعوان - صنعاء");
+  });
+  it("does not give another station Zhamran's location", () => {
+    expect(stationAddress("other", "عدن")).toBe("عدن");
+    expect(stationAddress("other", null)).toBe("—");
+  });
+});
 
 describe("station chart dates", () => {
   it("moves across month and year boundaries", () => {

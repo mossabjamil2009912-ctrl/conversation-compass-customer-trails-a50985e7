@@ -1,5 +1,10 @@
 export type Range = "day" | "month" | "year" | "total";
 
+/** Owner-confirmed site label; never substitute guessed coordinates. */
+export function stationAddress(systemId: string, liveAddress: string | null | undefined): string {
+  return systemId === "667af24a-6de6-4916-88fc-b1447798adec" ? "سعوان - صنعاء" : liveAddress || "—";
+}
+
 export function todayFor(r: Range, now = new Date()): string {
   const iso = new Date(now.getTime() + 3 * 3.6e6).toISOString(); // Yemen time
   return r === "day" ? iso.slice(0, 10) : r === "month" ? iso.slice(0, 7) : r === "year" ? iso.slice(0, 4) : "";
