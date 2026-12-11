@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MonitoringAdmin } from "@/components/monitoring/MonitoringAdmin";
 const api = vi.hoisted(() => ({ public: vi.fn(), admin: vi.fn(), sync: vi.fn(), mutation: vi.fn() }));
@@ -19,5 +19,21 @@ it("password-free entry uses only public readings even when staff data is cached
  expect(api.admin).not.toHaveBeenCalled();
  expect(api.sync).not.toHaveBeenCalled();
  expect(api.mutation).not.toHaveBeenCalled();
+ client.clear();
+});
+it("preserves the returned station order instead of prioritizing faults or lost contact", async () => {
+ const system = (id: string, last_seen_at: string | null) => ({ id, last_seen_at, customer_name: id, customer_phone: "", brand: "solis", station_id: id });
+ api.public.mockResolvedValue({
+  systems: [system("healthy-first", new Date().toISOString()), system("offline-second", null), system("fault-third", null)],
+  latest: [], days: [], alerts: [{ id: "fault", system_id: "fault-third", kind: "fault", detail: "" }],
+ });
+ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+ render(<QueryClientProvider client={client}><MonitoringAdmin pw="" readOnly /></QueryClientProvider>);
+ const stationOrder = () => screen.getAllByRole("button").filter(b => /healthy-first|offline-second|fault-third/.test(b.textContent ?? "")).map(b => b.textContent?.match(/healthy-first|offline-second|fault-third/)?.[0]);
+ await waitFor(() => expect(stationOrder()).toEqual(["healthy-first", "offline-second", "fault-third"]));
+ fireEvent.change(screen.getByRole("combobox", { name: "الحالة" }), { target: { value: "offline" } });
+ expect(stationOrder()).toEqual(["offline-second"]);
+ fireEvent.change(screen.getByRole("combobox", { name: "الحالة" }), { target: { value: "all" } });
+ expect(stationOrder()).toEqual(["healthy-first", "offline-second", "fault-third"]);
  client.clear();
 });

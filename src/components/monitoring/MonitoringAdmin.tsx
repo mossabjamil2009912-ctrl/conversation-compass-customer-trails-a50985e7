@@ -8,7 +8,7 @@ import { BRANDS, type Brand } from "@/lib/telemetry/types";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { SystemDashboard } from "./SystemDashboard";
 import { StationView } from "./station/StationView";
-import { attentionRank, lastContact, measuredTotal } from "./station/station-analytics";
+import { measuredTotal } from "./station/station-analytics";
 
 import { stationText } from "./station/station-units";
 
@@ -38,8 +38,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
   const d = q.data;
   const stateOf = (id: string, seen: string | null): Filter => d?.alerts.some((a) => a.system_id === id) ? "alert" : seen && Date.now() - Date.parse(seen) < 6 * 3.6e6 ? "ok" : "offline";
   const label: Record<Filter, string> = { all: "الكل", ok: "تعمل", alert: "تنبيه", offline: "غير متصلة" };
-  const rows = (d?.systems ?? []).filter((s) => (filter === "all" || stateOf(s.id, s.last_seen_at) === filter) && (brandF === "all" || s.brand === brandF) && (!search || `${s.customer_name} ${s.customer_phone} ${s.station_id}`.includes(search.trim()))).sort((a, b) => attentionRank(stateOf(a.id, a.last_seen_at), d?.alerts.some(x => x.system_id === a.id && x.kind === "fault") ?? false) - attentionRank(stateOf(b.id, b.last_seen_at), d?.alerts.some(x => x.system_id === b.id && x.kind === "fault") ?? false) || a.customer_name.localeCompare(b.customer_name, "ar"));
-  const totalPower = measuredTotal((d?.systems ?? []).map(s => d?.latest.find(r => r.system_id === s.id)?.pv_kw));
+  const rows = (d?.systems ?? []).filter((s) => (filter === "all" || stateOf(s.id, s.last_seen_at) === filter) && (brandF === "all" || s.brand === brandF) && (!search || `${s.customer_name} ${s.customer_phone} ${s.station_id}`.includes(search.trim())));
   const totalDay = measuredTotal((d?.systems ?? []).map(s => d?.latest.find(r => r.system_id === s.id)?.day_pv_kwh));
   const value = stationText;
   const sel = d?.systems.find((s) => s.id === open);
@@ -53,9 +52,9 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
       {(["solis", "deye"] as Brand[]).map((b) => { const on = brandF === b, n = (d?.systems ?? []).filter((s) => s.brand === b).length; return <button key={b} type="button" aria-pressed={on} onClick={() => setBrandF(on ? "all" : b)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary/50"}`}><span dir="ltr">{b === "solis" ? "Solis" : "Deye"}</span><span className={`rounded-full px-1.5 text-[10px] ${on ? "bg-primary-foreground/20" : "bg-muted"}`}>{n}</span></button>; })}
     </div>
     <Input aria-label="بحث" placeholder={readOnly ? "بحث باسم المحطة" : "بحث باسم المحطة أو الجوال"} value={search} onChange={(e) => setSearch(e.target.value)} />
-    {d && <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-      {([["المحطات", d.systems.length, "all"], ["تعمل", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "ok").length, "ok"], ["تنبيه", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "alert").length, "alert"], ["متوقفة", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "offline").length, "offline"]] as const).map(([l, n, k]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={`rounded-xl border px-1 py-1 ${filter === k ? "border-primary" : "border-border"}`}><p className="text-[10px] text-muted-foreground">{l}</p><b className="text-xs">{n}</b></button>)}
-      <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 border-y border-border py-3 sm:col-span-4"><span><span className="block text-xs text-muted-foreground">إجمالي آخر توليد لحظي مقاس</span><b className="text-xl" dir="ltr">{value(totalPower, "kW")}</b></span><span><span className="block text-xs text-muted-foreground">إجمالي إنتاج اليوم المسجل</span><b className="text-lg" dir="ltr">{value(totalDay, "kWh")}</b></span><p className="w-full text-start text-[11px] text-muted-foreground">بحسب آخر قراءة لكل محطة · القيم غير المكتملة تظهر —</p></div>
+    {d && <div className="grid grid-cols-5 gap-1.5 text-center">
+      {([["المحطات", d.systems.length, "all"], ["تعمل", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "ok").length, "ok"], ["تنبيه", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "alert").length, "alert"], ["متوقفة", d.systems.filter((s) => stateOf(s.id, s.last_seen_at) === "offline").length, "offline"]] as const).map(([l, n, k]) => <Button key={k} variant="outline" type="button" aria-pressed={filter === k} onClick={() => setFilter(k)} className={`grid h-auto gap-0 rounded-xl px-1 py-1 ${filter === k ? "border-primary" : "border-border"}`}><span className="text-[10px] font-normal text-muted-foreground">{l}</span><b className="text-xs">{n}</b></Button>)}
+      <div className="min-w-0 rounded-xl border border-border px-1 py-1.5"><p className="text-[11px] text-muted-foreground">إنتاج اليوم</p><b className="block break-words text-xs" dir="ltr">{value(totalDay, "kWh")}</b></div>
     </div>}
     {syncMsg && <p role="status" className="text-sm">{syncMsg}</p>}
     {q.isLoading ? <p role="status" className="text-sm text-muted-foreground">جارٍ التحميل...</p> : q.isError ? <p role="alert" className="text-sm text-destructive">تعذر التحميل</p>
@@ -64,7 +63,6 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
         <Button variant="ghost" onClick={() => setOpen(s.id)} className="!grid h-auto w-full gap-3 whitespace-normal rounded-none p-3 text-start">
           <span className="flex w-full items-start justify-between gap-2"><span className="min-w-0"><span className="block break-words text-sm font-bold">{s.customer_name || s.customer_phone}</span><span className="block text-xs text-muted-foreground">{s.brand === "deye" ? "Deye" : "Solis"} · {s.station_id}</span></span><span className={`shrink-0 rounded-md px-2 py-1 text-[11px] ${st === "alert" ? "text-destructive bg-destructive/10" : st === "ok" ? "text-primary bg-primary/10" : "text-muted-foreground bg-muted"}`}>{label[st]}</span></span>
           <span className="grid w-full grid-cols-3 gap-2 border-t border-border pt-3">{[["إنتاج اليوم", value(r?.day_pv_kwh, "kWh")], ["التوليد اللحظي", value(r?.pv_kw, "kW")], ["شحن البطارية", value(r?.soc, "%")]].map(([l, v]) => <span key={l} className="min-w-0"><span className="block text-[11px] font-normal text-muted-foreground">{l}</span><b className="block text-sm" dir="ltr">{v}</b></span>)}</span>
-          <span className="w-full text-[11px] font-normal text-muted-foreground">{lastContact(r?.ts ?? s.last_seen_at)}</span>
         </Button>
         {alerts.length > 0 && <div className="border-t border-border px-3 py-2 text-xs text-destructive">{alerts.map(a => <p key={a.id} className="break-words">{a.detail || a.kind}</p>)}</div>}
       </div>; })}
