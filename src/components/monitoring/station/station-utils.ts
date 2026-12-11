@@ -22,3 +22,36 @@ export function alarmAr(msg: string): string {
   const hit = AR.find(([re]) => re.test(msg));
   return hit ? `${hit[1]} (${msg})` : msg || "تنبيه";
 }
+
+export type FlowReadings = { pvKw: number | null; loadKw: number | null; gridKw: number | null; batteryKw: number | null; genKw: number | null; soc: number | null };
+export const flowNumber = (n: number | null | undefined) => n == null || !Number.isFinite(n) ? "—" : Math.abs(n).toLocaleString("en", { maximumFractionDigits: 2 });
+export function batteryBand(soc: number | null): "good" | "warning" | "low" | "unknown" {
+  if (soc == null || !Number.isFinite(soc)) return "unknown";
+  return soc > 50 ? "good" : soc >= 20 ? "warning" : "low";
+}
+export function isYemenNight(now: Date): boolean {
+  const hour = Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Aden", hour: "2-digit", hourCycle: "h23" }).format(now));
+  return hour >= 18 || hour < 6;
+}
+export function flowDirection(kind: "solar" | "battery" | "grid" | "load" | "gen", value: number | null): -1 | 0 | 1 {
+  if (value == null || !Number.isFinite(value) || value === 0) return 0;
+  if (kind === "battery") return value < 0 ? -1 : 1;
+  if (kind === "grid") return value < 0 ? 1 : -1;
+  return value > 0 ? 1 : 0;
+}
+export function flowDuration(value: number): number { return Math.max(0.65, 2.8 - Math.min(Math.abs(value), 200) / 90); }
+/** Percentages describe measured source input, never an inferred allocation to loads or losses. */
+export function flowSummary(r: FlowReadings) {
+  const known = [r.pvKw, r.loadKw, r.gridKw, r.batteryKw].every(v => v != null && Number.isFinite(v));
+  const inputs = [
+    { key: "solar", label: "الألواح", kw: Math.max(0, r.pvKw ?? 0) },
+    { key: "battery", label: "البطارية", kw: Math.max(0, -(r.batteryKw ?? 0)) },
+    { key: "grid", label: "الشبكة", kw: Math.max(0, -(r.gridKw ?? 0)) },
+    { key: "gen", label: "المولد", kw: Math.max(0, r.genKw ?? 0) },
+  ].filter(s => s.kw > 0 && Number.isFinite(s.kw));
+  const total = inputs.reduce((sum, s) => sum + s.kw, 0);
+  const sources = known ? inputs.map(s => ({ ...s, percent: s.kw / total * 100 })) : [];
+  const charging = known && (r.batteryKw ?? 0) > 0;
+  const text = !known ? "بيانات التغذية غير مكتملة" : (r.loadKw ?? 0) === 0 ? "لا يوجد استهلاك الآن" : !sources.length ? "مصدر التغذية غير محدد في القراءات" : `مصادر التغذية الآن: ${sources.map(s => s.label).join(" + ")}${charging ? " · مع شحن البطارية" : ""}`;
+  return { known, sources, charging, text };
+}

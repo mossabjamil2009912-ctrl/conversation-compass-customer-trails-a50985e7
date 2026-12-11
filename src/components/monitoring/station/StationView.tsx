@@ -15,7 +15,7 @@ const TABS: { id: Tab; l: string }[] = [
   { id: "battery", l: "البطارية" }, { id: "alarms", l: "التنبيهات" }, { id: "info", l: "معلومات" },
 ];
 const f = (n: number | null | undefined, d = 1) => (n == null ? "—" : Number(n).toLocaleString("en", { maximumFractionDigits: d }));
-const C = { pv: "var(--primary)", load: "var(--foreground)", grid: "oklch(0.6 0.15 250)", battery: "oklch(0.65 0.17 145)", gen: "oklch(0.7 0.16 70)" };
+const C = { pv: "var(--flow-solar)", load: "var(--flow-load)", grid: "var(--flow-grid)", battery: "var(--flow-battery)", gen: "var(--flow-gen)" };
 const STATE: Record<number, { t: string; c: string }> = { 1: { t: "متصلة", c: "bg-primary/10 text-primary" }, 2: { t: "غير متصلة", c: "bg-muted text-muted-foreground" }, 3: { t: "تنبيه", c: "bg-orange-500/10 text-orange-600" } };
 
 /** SolisCloud-equivalent station screen in the ACTES identity. `pw` absent = customer read-only. */
@@ -50,7 +50,7 @@ export function StationView({ systemId, pw, name, expectedDaily, customer }: { s
       </div>
     </div>
     {ov.isLoading ? <p role="status" className="text-sm text-muted-foreground">جارٍ التحميل...</p> : ov.data && !ov.data.ok ? <p role="alert" className="text-sm text-destructive">{ov.data.error}</p> : ov.isError ? <p role="alert" className="text-sm text-destructive">تعذر التحميل</p> : o && <>
-      {tab === "overview" && <Overview o={o} />}
+      {tab === "overview" && <Overview o={o} alarm={openAl[0] ? { message: alarmAr(openAl.reduce((highest, a) => a.level > highest.level ? a : highest, openAl[0]).msg), level: danger ? 3 : openAl[0].level } : undefined} alarmsKnown={al.data?.ok === true} />}
       {tab === "charts" && <Charts get={get} id={systemId} />}
       {tab === "devices" && <Devices get={get} id={systemId} only="all" />}
       {tab === "battery" && <><BatteryDay get={get} id={systemId} /><Devices get={get} id={systemId} only="battery" /></>}
@@ -70,12 +70,12 @@ function Stat({ l, v, u, icon }: { l: string; v: string; u?: string; icon?: Reac
   return <div className="rounded-lg border border-border bg-card px-2 py-1.5"><p className="flex items-center gap-1 truncate text-[10px] text-muted-foreground">{icon}{l}</p><p className="truncate text-sm font-bold" dir="ltr">{v}{u && v !== "—" && <span className="ms-1 text-[11px] font-normal text-muted-foreground">{u}</span>}</p></div>;
 }
 const G = "grid grid-cols-3 gap-1.5 sm:grid-cols-4";
-function Overview({ o }: { o: O }) {
+function Overview({ o, alarm, alarmsKnown }: { o: O; alarm: { message: string; level: number } | undefined; alarmsKnown: boolean }) {
   const cur = o.currency || "";
   return <div className="grid gap-4">
-    <PowerFlow pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} />
-    <Section t="الإنتاج"><div className={G}>
-      <Stat l="اليوم" v={f(o.dayKwh)} u="kWh" /><Stat l="الشهر" v={f(o.monthKwh, 0)} u="kWh" /><Stat l="السنة" v={f(o.yearKwh, 0)} u="kWh" /><Stat l="الكلي" v={f(o.totalKwh, 0)} u="kWh" />
+    <PowerFlow pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} state={o.state} alarm={alarm} alarmsKnown={alarmsKnown} />
+    <Section t="الإنتاج"><div className="flow-production grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <Stat l="اليوم" v={f(o.dayKwh)} u="kWh" /><Stat l="الشهر" v={f(o.monthKwh, 0)} u="kWh" /><Stat l="السنة" v={f(o.yearKwh, 0)} u="kWh" /><Stat l="الإجمالي" v={f(o.totalKwh, 0)} u="kWh" />
     </div></Section>
     <Section t="اليوم"><div className={G}>
       <Stat l="الاستهلاك" v={f(o.dayLoadKwh)} u="kWh" /><Stat l="شراء من الشبكة" v={f(o.dayGridBuyKwh)} u="kWh" /><Stat l="تصدير للشبكة" v={f(o.dayGridSellKwh)} u="kWh" />
