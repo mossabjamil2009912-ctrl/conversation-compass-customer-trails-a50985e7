@@ -43,48 +43,49 @@ export function PowerFlow({ state, alarm, alarmsKnown, ...r }: P) {
   const summary = flowSummary(r);
   const genVisible = r.genKw != null && Number.isFinite(r.genKw);
   const lines = [
-    { k: "solar" as const, d: "M210 90L210 145", v: r.pvKw, arrow: "M205 116L210 121L215 116", reverse: false },
-    { k: "load" as const, d: "M270 191L290 191", v: r.loadKw, arrow: "M277 186L282 191L277 196", reverse: false },
-    { k: "grid" as const, d: "M130 191L150 191", v: r.gridKw, arrow: "M137 186L142 191L137 196", reverse: (r.gridKw ?? 0) > 0 },
-    { k: "battery" as const, d: "M210 238L210 294", v: r.batteryKw, arrow: "M205 260L210 265L215 260", reverse: (r.batteryKw ?? 0) < 0 },
-    ...(genVisible ? [{ k: "gen" as const, d: "M70 294L70 263Q70 249 86 249H150Q168 249 168 238", v: r.genKw, arrow: "M117 244L122 249L117 254", reverse: false }] : []),
+    { k: "solar" as const, d: "M210 106V178", v: r.pvKw, arrow: "M203 136L210 144L217 136", pivot: "210 142", reverse: false },
+    { k: "load" as const, d: "M268 228H316", v: r.loadKw, arrow: "M287 221L295 228L287 235", pivot: "292 228", reverse: false },
+    { k: "grid" as const, d: "M104 228H152", v: r.gridKw, arrow: "M123 221L131 228L123 235", pivot: "128 228", reverse: (r.gridKw ?? 0) > 0 },
+    { k: "battery" as const, d: "M210 278V348", v: r.batteryKw, arrow: "M203 307L210 315L217 307", pivot: "210 313", reverse: (r.batteryKw ?? 0) < 0 },
+    ...(genVisible ? [{ k: "gen" as const, d: "M52 348V332Q52 318 68 318H154Q172 318 172 300V278", v: r.genKw, arrow: "M112 311L120 318L112 325", pivot: "117 318", reverse: false }] : []),
   ];
-  const node = (x: number, y: number, label: string, value: number | null, art: ReactNode, tone: string, sub?: string) => <foreignObject x={x} y={y} width="120" height="90">
+  const node = (x: number, y: number, label: string, value: number | null, art: ReactNode, tone: string, sub?: ReactNode, width = 104, height = 106) => <foreignObject x={x} y={y} width={width} height={height}>
     <div className={`flow-node flow-tone-${tone} ${value === 0 ? "flow-idle" : ""}`}>
       {art}<span className="flow-node-label">{label}</span><b className="flow-node-value" dir="ltr">{power(value)}</b>{sub && <span className="flow-node-sub">{sub}</span>}
     </div>
   </foreignObject>;
   return <figure aria-label="تدفق الطاقة الآن" className="energy-flow">
     <div className="flow-heading"><span><Zap size={14} /> تدفق الطاقة</span><span className="flow-heading-note">قراءات SolisCloud</span></div>
-    <svg viewBox="0 0 420 390" className="flow-scene" role="img" aria-label="مسارات الطاقة اللحظية">
+    <svg viewBox="0 0 420 466" className="flow-scene" role="img" aria-label="مسارات الطاقة اللحظية">
       <defs><filter id={`${id}-glow`} x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5" /></filter></defs>
       {lines.map(l => {
         const dir = flowDirection(l.k, l.v);
         const color = l.k === "grid" && dir === -1 ? "var(--flow-battery)" : `var(--flow-${l.k})`;
         return <g key={l.k}>
-          <path d={l.d} stroke="var(--border)" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d={l.d} stroke="var(--border)" strokeWidth="4" strokeLinecap="round" fill="none" />
           {dir !== 0 && <>
-            <path d={l.d} stroke={color} strokeWidth="3" strokeOpacity=".4" strokeLinecap="round" fill="none" />
-            {[0, 1, 2].map(n => <g key={n} className="flow-particle">
-              <circle r="5" fill={color} opacity=".55" filter={`url(#${id}-glow)`}><animateMotion dur={`${flowDuration(l.v ?? 0)}s`} begin={`${-n * flowDuration(l.v ?? 0) / 3}s`} repeatCount="indefinite" path={l.d} keyPoints={dir === -1 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" /></circle>
-              <circle r="2.5" fill={color}><animateMotion dur={`${flowDuration(l.v ?? 0)}s`} begin={`${-n * flowDuration(l.v ?? 0) / 3}s`} repeatCount="indefinite" path={l.d} keyPoints={dir === -1 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" /></circle>
+            <path d={l.d} stroke={color} strokeWidth="4" strokeOpacity=".65" strokeLinecap="round" fill="none" />
+            {[0, 1].map(n => <g key={n} className="flow-particle">
+              <circle r="6" fill={color} opacity=".6" filter={`url(#${id}-glow)`}><animateMotion dur={`${flowDuration(l.v ?? 0)}s`} begin={`${-n * flowDuration(l.v ?? 0) / 2}s`} repeatCount="indefinite" path={l.d} keyPoints={dir === -1 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" /></circle>
+              <circle r="3.5" fill={color}><animateMotion dur={`${flowDuration(l.v ?? 0)}s`} begin={`${-n * flowDuration(l.v ?? 0) / 2}s`} repeatCount="indefinite" path={l.d} keyPoints={dir === -1 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" /></circle>
             </g>)}
-            <path d={l.arrow} transform={l.reverse ? l.k === "battery" ? "rotate(180 210 265)" : "rotate(180 140 191)" : undefined} stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={l.arrow} transform={l.reverse ? `rotate(180 ${l.pivot})` : undefined} stroke="var(--card)" strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={l.arrow} transform={l.reverse ? `rotate(180 ${l.pivot})` : undefined} stroke={color} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </>}
         </g>;
       })}
-      {node(150, 0, "الألواح", r.pvKw, <PanelNode kw={r.pvKw} night={night} />, "solar", r.pvKw === 0 ? night ? "لا يوجد توليد · ليلاً" : "لا يوجد توليد الآن" : undefined)}
-      <foreignObject x="150" y="145" width="120" height="93"><InverterNode state={state} alarm={alarm} alarmsKnown={alarmsKnown} /></foreignObject>
-      {node(290, 146, "الأحمال", r.loadKw, <Home className="flow-node-icon" />, "load")}
-      {node(10, 146, "الشبكة", r.gridKw, <UtilityPole className="flow-node-icon" />, "grid", r.gridKw == null ? undefined : r.gridKw < 0 ? "شراء من الشبكة" : r.gridKw > 0 ? "تصدير للشبكة" : "خاملة")}
-      {node(150, 294, "البطارية", r.batteryKw, <BatteryGauge soc={r.soc} />, "battery", `${flowNumber(r.soc)}${r.soc == null ? "" : "%"}${r.batteryKw == null ? "" : r.batteryKw < 0 ? " · تفريغ" : r.batteryKw > 0 ? " · شحن" : " · خمول"}`)}
-      {genVisible && node(10, 294, "المولد", r.genKw, <Fuel className="flow-node-icon" />, "gen", r.genKw === 0 ? "خامل" : undefined)}
+      {node(152, 0, "الألواح", r.pvKw, <PanelNode kw={r.pvKw} night={night} />, "solar", r.pvKw === 0 ? night ? "لا يوجد توليد · ليلاً" : "لا يوجد توليد الآن" : undefined, 116)}
+      <foreignObject x="152" y="178" width="116" height="100"><InverterNode state={state} alarm={alarm} alarmsKnown={alarmsKnown} /></foreignObject>
+      {node(316, 175, "الأحمال", r.loadKw, <Home className="flow-node-icon" />, "load")}
+      {node(0, 175, "الشبكة", r.gridKw, <UtilityPole className="flow-node-icon" />, "grid", r.gridKw == null ? undefined : r.gridKw < 0 ? "شراء من الشبكة" : r.gridKw > 0 ? "تصدير للشبكة" : "خاملة")}
+      {node(152, 348, "البطارية", r.batteryKw, <BatteryGauge soc={r.soc} />, "battery", <><span className={`flow-charge-level flow-soc-${batteryBand(r.soc)}`}>مستوى الشحن <b dir="ltr">{flowNumber(r.soc)}{r.soc != null && Number.isFinite(r.soc) ? "%" : ""}</b></span>{r.batteryKw != null && Number.isFinite(r.batteryKw) && <span>{r.batteryKw < 0 ? "تفريغ" : r.batteryKw > 0 ? "شحن" : "خمول"}</span>}</>, 116, 112)}
+      {genVisible && node(0, 348, "المولد", r.genKw, <Fuel className="flow-node-icon" />, "gen", r.genKw === 0 ? "خامل" : undefined)}
     </svg>
     {alarm && <p className={`flow-alarm flow-soc-${alarm.level >= 3 ? "low" : "warning"}`}>{alarm.message}</p>}
     <figcaption className="flow-summary">
       <p>{summary.text}</p>
-      {summary.sources.length > 0 && <div className="flow-source-list" aria-label="مساهمة مصادر التغذية المقاسة">{summary.sources.map(s => <span key={s.key} className={`flow-tone-${s.key}`}><i />{s.label} <b dir="ltr">{s.percent.toLocaleString("en", { maximumFractionDigits: 1 })}%</b></span>)}</div>}
-      <div className="flow-readings"><span>البطارية <b dir="ltr">{power(r.batteryKw)}</b></span><span aria-hidden="true">·</span><span>الأحمال <b dir="ltr">{power(r.loadKw)}</b></span></div>
+      {summary.sources.length > 0 && <div className="flow-source-list" aria-label="قدرة مصادر التغذية المقاسة">{summary.sources.map(s => <span key={s.key} className={`flow-tone-${s.key}`}><i />{s.label} <b dir="ltr">{power(s.kw)}</b></span>)}</div>}
+      <div className="flow-readings"><span>قدرة البطارية <b dir="ltr">{power(r.batteryKw)}</b></span><span>استهلاك الأحمال <b dir="ltr">{power(r.loadKw)}</b></span></div>
     </figcaption>
   </figure>;
 }
