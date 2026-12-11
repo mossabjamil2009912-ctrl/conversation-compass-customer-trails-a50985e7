@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Restore managed 15-minute station poll; production callback verified (anonymous 401, authenticated 200: 2 systems read), list refresh every minute/on close and actual Yemen reading time verified on mobile; 12 tests passed. First timed delivery not yet observed.
 - [x] Remove attention-first station sorting and relative last-contact labels; restore the compact original station counters and daily-production card.
 - [x] Remove station chart «الكل» and display large measured values in mega units across station screens and reports; 26 tests passed and live Zhamran production/year chart verified.
 - [x] Improve station list with measured power/SOC, totals and attention-first ordering; verified real Zhamran list/search on mobile and desktop.
@@ -21,5 +22,5 @@
 
 - [x] محطات العملاء: محاكاة تدفق الكهرباء أولاً، بطاقات أصغر، تصحيح الخانات، زرّا Solis وDeye
 - [x] Restore into new account: code, data, files, connectors, secrets
-- [ ] Recreate scheduled jobs (study SMS every minute, daily GitHub backup, 15-min station poll)
+- [ ] Recreate remaining scheduled jobs (study SMS every minute, daily GitHub backup) — outside the current station-monitoring request.
 - [x] Connect GitHub API and n8n in the new workspace

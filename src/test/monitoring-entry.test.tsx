@@ -47,3 +47,26 @@ it("shows failure details only under the alert filter", async () => {
  expect(screen.getByText("عطل الإنفرتر")).toBeTruthy();
  client.clear();
 });
+it("refreshes stored readings every minute", async () => {
+ api.public.mockResolvedValue({ systems: [], latest: [], days: [], alerts: [] });
+ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+ render(<QueryClientProvider client={client}><MonitoringAdmin pw="" readOnly /></QueryClientProvider>);
+ await waitFor(() => expect(api.public).toHaveBeenCalledTimes(1));
+ const query = client.getQueryCache().find({ queryKey: ["public-systems"] });
+ expect(query?.observers[0]?.options.refetchInterval).toBe(60_000);
+ client.clear();
+});
+it("reads updated measurements after closing a station", async () => {
+ const data = (pv_kw: number, soc: number) => ({ systems: [{ id: "s", customer_name: "station", customer_phone: "", brand: "solis", station_id: "s", last_seen_at: new Date().toISOString() }], latest: [{ system_id: "s", pv_kw, soc, day_pv_kwh: 0.1, ts: "2026-12-11T03:11:20.367Z" }], days: [], alerts: [] });
+ api.public.mockResolvedValueOnce(data(0, 32)).mockResolvedValue(data(4.4, 29));
+ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+ render(<QueryClientProvider client={client}><MonitoringAdmin pw="" readOnly /></QueryClientProvider>);
+ const card = await screen.findByRole("button", { name: /station/ });
+ expect(card.textContent).toContain("32 %");
+ fireEvent.click(card);
+ fireEvent.click(screen.getByRole("button", { name: "إغلاق" }));
+ await waitFor(() => expect(screen.getByRole("button", { name: /station/ }).textContent).toContain("4.4 kW"));
+ expect(screen.getByRole("button", { name: /station/ }).textContent).toContain("29 %");
+ expect(api.public).toHaveBeenCalledTimes(2);
+ client.clear();
+});

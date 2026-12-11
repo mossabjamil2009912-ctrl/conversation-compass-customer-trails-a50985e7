@@ -23,11 +23,12 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
   const list = useServerFn(adminSystems), test = useServerFn(adminTestSystem), save = useServerFn(adminSaveSystem), remove = useServerFn(adminRemoveSystem), sync = useServerFn(adminSyncSolis);
   const [syncMsg, setSyncMsg] = useState("");
   const publicList = useServerFn(publicSystems);
-  const q = useQuery({ queryKey: [readOnly ? "public-systems" : "admin-systems"], queryFn: () => readOnly ? publicList() : list({ data: { pw } }), refetchInterval: 180_000 });
+  const q = useQuery({ queryKey: [readOnly ? "public-systems" : "admin-systems"], queryFn: () => readOnly ? publicList() : list({ data: { pw } }), refetchInterval: 60_000 });
   const [adding, setAdding] = useState(false), [open, setOpen] = useState<string | null>(null), [filter, setFilter] = useState<Filter>("all"), [brandF, setBrandF] = useState<Brand | "all">("all");
   const [form, setForm] = useState({ name: "", phone: "", brand: "deye" as Brand, stationId: "", serial: "", expected: "", tariff: "" });
   const [msg, setMsg] = useState(""), [search, setSearch] = useState("");
-  useBackLayer(adding || open !== null, () => { setAdding(false); setOpen(null); });
+  const closeStation = () => { setOpen(null); void q.refetch(); };
+  useBackLayer(adding || open !== null, () => { setAdding(false); if (open !== null) closeStation(); });
   const link = { pw, brand: form.brand, stationId: form.stationId, serial: form.serial };
   const tryIt = useMutation({ mutationFn: () => test({ data: link }), onSuccess: (r) => setMsg(r.ok ? `تم الاتصال ✓ — الإنتاج الآن ${stationText(r.reading.pvKw, "kW")}، البطارية ${r.reading.soc ?? "—"}٪` : `فشل الاتصال: ${r.error}`) });
   const keep = useMutation({
@@ -65,6 +66,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
         <Button variant="ghost" onClick={() => setOpen(s.id)} className="!grid h-auto w-full gap-3 whitespace-normal rounded-none p-3 text-start">
           <span className="flex w-full items-start justify-between gap-2"><span className="flex min-w-0 items-center gap-2">{STATION_PHOTOS[s.id] && <img src={STATION_PHOTOS[s.id]} alt="" className="h-10 w-10 shrink-0 rounded-full border border-border object-cover" />}<span className="min-w-0"><span className="block break-words text-sm font-bold">{s.customer_name || s.customer_phone}</span><span className="block text-xs text-muted-foreground">{s.brand === "deye" ? "Deye" : "Solis"} · {s.station_id}</span></span></span><span className={`shrink-0 rounded-md px-2 py-1 text-[11px] ${st === "alert" ? "text-destructive bg-destructive/10" : st === "ok" ? "text-primary bg-primary/10" : "text-muted-foreground bg-muted"}`}>{label[st]}</span></span>
           <span className="grid w-full grid-cols-3 gap-2 border-t border-border pt-3">{[["إنتاج اليوم", value(r?.day_pv_kwh, "kWh")], ["التوليد اللحظي", value(r?.pv_kw, "kW")], ["شحن البطارية", value(r?.soc, "%")]].map(([l, v]) => <span key={l} className="min-w-0"><span className="block text-[11px] font-normal text-muted-foreground">{l}</span><b className="block text-sm" dir="ltr">{v}</b></span>)}</span>
+          <span className="block w-full text-[11px] font-normal text-muted-foreground">آخر قراءة: {r?.ts && Number.isFinite(Date.parse(r.ts)) ? <time dateTime={r.ts}>{new Intl.DateTimeFormat("ar-YE", { timeZone: "Asia/Aden", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(r.ts))} (اليمن)</time> : "—"}</span>
         </Button>
         {filter === "alert" && alerts.length > 0 && <div className="border-t border-border px-3 py-2 text-xs text-destructive">{alerts.map(a => <p key={a.id} className="break-words">{a.detail || a.kind}</p>)}</div>}
       </div>; })}
@@ -86,7 +88,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
     </div>}
     {sel && d && <div className="fixed inset-0 z-50 overflow-y-auto bg-background p-4">
       <div className="mx-auto grid max-w-2xl gap-3">
-        <div className="flex items-center justify-between"><h2 className="font-bold">{sel.customer_name || sel.customer_phone}</h2><Button variant="ghost" onClick={() => setOpen(null)}>إغلاق</Button></div>
+        <div className="flex items-center justify-between"><h2 className="font-bold">{sel.customer_name || sel.customer_phone}</h2><Button variant="ghost" onClick={closeStation}>إغلاق</Button></div>
         {sel.brand === "solis"
           ? <StationView systemId={sel.id} pw={pw} publicRead={readOnly} name={sel.customer_name || sel.station_id} customer={sel.customer_phone || undefined} tariff={Number(sel.tariff_per_kwh)} expectedDaily={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />
           : <SystemDashboard id={sel.id} data={d} tariff={Number(sel.tariff_per_kwh)} expected={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />}
