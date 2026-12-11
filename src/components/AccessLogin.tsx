@@ -72,8 +72,8 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
         {(['sales', 'service', 'user'] as const).map((item) => {
           const Icon = item === 'sales' ? ShoppingCart : item === 'service' ? Headphones : item === 'user' ? User : ShieldCheck;
           return <Button key={item} variant={section === item ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === item} disabled={busy} onClick={async () => {
-            setSection(item); setPassword(item === 'admin' || item === 'user' ? (rememberedAdmin() ?? '') : ''); setUserPath(null); setHubView(null); setError('');
-            if (item === 'admin' || item === 'user') return;
+            setSection(item); setPassword(item === 'user' ? (rememberedAdmin() ?? '') : ''); setUserPath(null); setHubView(null); setError('');
+            if (item === 'user') return;
             setBusy(true);
             try {
               const saved = await enterRememberedAdmin((p) => login({ data: { mode: 'admin', password: p } }));
