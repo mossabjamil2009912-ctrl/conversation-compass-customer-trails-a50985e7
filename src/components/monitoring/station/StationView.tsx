@@ -2,11 +2,14 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ChevronLeft, ChevronRight, Leaf, Trees, Wallet, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Leaf, Trees, Wallet, RefreshCw, FileText } from "lucide-react";
 import logo from "@/assets/actes-logo.png";
 import { stationView } from "@/lib/monitoring.functions";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { PowerFlow } from "./PowerFlow";
+import { Button } from "@/components/ui/button";
+import { StationReport } from "./StationReport";
+import { compareProduction, sourceAnalysis } from "./station-analytics";
 import { alarmAr, shiftDate, stationAddress, todayFor, type Range } from "./station-utils";
 
 type Tab = "overview" | "charts" | "devices" | "battery" | "alarms" | "info" | "sim";
@@ -34,6 +37,7 @@ export function StationView({ systemId, pw, name, expectedDaily, customer, publi
   const danger = openAl.some((a) => a.level >= 3);
   const [why, setWhy] = useState(false);
   const st = danger ? { t: "تنبيه", c: "bg-red-600/10 text-red-600" } : openAl.length && o?.state !== 2 ? STATE[3]! : STATE[o?.state ?? 0] ?? { t: "—", c: "bg-muted" };
+  const [report, setReport] = useState<{ o: O; alarms: { message: string; level: number }[]; alarmsKnown: boolean } | null>(null);
   const hasIssue = danger || openAl.length > 0 || o?.state === 3;
   return <div dir="rtl" className="grid gap-3">
     <div className="sticky top-0 z-10 -mx-1 grid gap-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur">
@@ -50,6 +54,8 @@ export function StationView({ systemId, pw, name, expectedDaily, customer, publi
         {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)} className={`shrink-0 border-b-2 px-3 py-1.5 text-xs font-bold ${tab === t.id ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{t.l}</button>)}
       </div>
     </div>
+    <div className="flex justify-end"><Button variant="outline" size="sm" disabled={!o} onClick={() => { if (o) setReport({ o, alarms: openAl.map(a => ({ message: alarmAr(a.msg), level: a.level })), alarmsKnown: al.data?.ok === true }); }}><FileText className="h-4 w-4" />تقرير المحطة</Button></div>
+    {report && <StationReport {...report} onClose={() => setReport(null)} />}
     {ov.isLoading ? <p role="status" className="text-sm text-muted-foreground">جارٍ التحميل...</p> : ov.data && !ov.data.ok ? <p role="alert" className="text-sm text-destructive">{ov.data.error}</p> : ov.isError ? <p role="alert" className="text-sm text-destructive">تعذر التحميل</p> : o && <>
       {tab === "overview" && <Overview o={o} alarm={openAl[0] ? { message: alarmAr(openAl.reduce((highest, a) => a.level > highest.level ? a : highest, openAl[0]).msg), level: danger ? 3 : openAl[0].level } : undefined} alarmsKnown={al.data?.ok === true} />}
       {tab === "charts" && <Charts get={get} id={cacheId} />}
@@ -94,6 +100,12 @@ function Charts({ get, id }: { get: Get; id: string }) {
   const [show, setShow] = useState({ pv: true, load: true, battery: true, grid: true, gen: true });
   const q = useQuery({ queryKey: ["st-ch", id, range, date], queryFn: () => get("chart", range, range === "total" ? "" : date) });
   const pts = q.data?.ok ? q.data.chart ?? [] : [];
+  const [compare, setCompare] = useState(false);
+  const previousDate = shiftDate("day", date, -1);
+  const previous = useQuery({ queryKey: ["st-ch", id, "day", previousDate], queryFn: () => get("chart", "day", previousDate), enabled: compare && range === "day" });
+  const previousPoints = previous.data?.ok ? previous.data.chart ?? [] : [];
+  const chartPoints = compare && range === "day" ? compareProduction(pts, previousPoints) : pts;
+  const analysis = sourceAnalysis(pts);
   const pick = (r: Range) => { setRange(r); setDate(todayFor(r)); };
   const L: Record<keyof typeof show, string> = { pv: "الإنتاج", load: "الاستهلاك", battery: "البطارية", grid: "الشبكة", gen: "المولد" };
   const keys = (Object.keys(show) as (keyof typeof show)[]).filter((k) => show[k] && (range === "day" || k !== "gen"));
@@ -105,11 +117,21 @@ function Charts({ get, id }: { get: Get; id: string }) {
       <button type="button" aria-label="التالي" onClick={() => setDate(shiftDate(range, date, 1))} className="rounded-full p-2 hover:bg-muted"><ChevronLeft className="h-5 w-5" /></button>
     </div>}
     <div className="flex flex-wrap gap-1">{(Object.keys(show) as (keyof typeof show)[]).filter((k) => range === "day" || k !== "gen").map((k) => <button key={k} type="button" aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })} className={`rounded-full border px-2 py-0.5 text-xs ${show[k] ? "border-primary" : "border-border opacity-50"}`}><span className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: C[k] }} />{L[k]}</button>)}</div>
+    {range === "day" && <>
+      <Button variant="outline" size="sm" aria-pressed={compare} onClick={() => setCompare(v => !v)}>مقارنة باليوم السابق{compare ? " · مفعّلة" : ""}</Button>
+      {compare && <p role="status" className="text-xs text-muted-foreground">{previous.isFetching ? "جارٍ تحميل اليوم السابق..." : previous.isError || (previous.data && !previous.data.ok) ? "تعذر تحميل اليوم السابق" : previousPoints.length === 0 ? "لا توجد قراءات لليوم السابق" : `اليوم السابق: ${previousDate} · الخط المتقطع`}</p>}
+      <section className="grid gap-2 border-y border-border py-3" aria-label="تحليل مصادر التغذية">
+        <h3 className="text-sm font-bold">حصة الشمس والبطارية في متوسط مصادر التغذية</h3>
+        <p className="text-sm">حصة المصادر <b dir="ltr">{analysis.share == null ? "—" : `${f(analysis.share)}%`}</b></p>
+        <p className="text-xs leading-5 text-muted-foreground">{analysis.share == null ? "القراءات غير كافية لتحليل جميع المصادر دون تقدير." : `متوسط ${analysis.count} قراءة · الشمس ${f(analysis.solar)} kW · تفريغ البطارية ${f(analysis.battery)} kW · الشبكة والمولد ${f(analysis.external)} kW`}</p>
+        <p className="text-xs leading-5 text-muted-foreground">ليست نسبة شحن البطارية أو تغطية الأحمال؛ الاكتفاء الذاتي اليومي غير محدد من القراءات المتاحة.</p>
+      </section>
+    </>}
     <div className="h-72 rounded-xl border border-border p-1" dir="ltr">
-      {q.isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">جارٍ التحميل...</p> : q.data && !q.data.ok ? <p role="alert" className="p-4 text-sm text-destructive">{q.data.error}</p> : pts.length === 0 ? <p className="p-4 text-sm text-muted-foreground">لا توجد بيانات لهذه الفترة</p> :
+      {q.isLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">جارٍ التحميل...</p> : q.data && !q.data.ok ? <p role="alert" className="p-4 text-sm text-destructive">{q.data.error}</p> : q.isError ? <p role="alert" className="p-4 text-sm text-destructive">تعذر تحميل الرسم</p> : pts.length === 0 ? <p className="p-4 text-sm text-muted-foreground">لا توجد بيانات لهذه الفترة</p> :
         <ResponsiveContainer width="100%" height="100%">
-          {range === "day" ? <AreaChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} minTickGap={20} /><YAxis fontSize={10} width={36} unit="" /><Tooltip formatter={(v: number) => `${f(v, 2)} kW`} />
-            {keys.map((k) => <Area key={k} type="monotone" dataKey={k} name={L[k]} stroke={C[k]} fill={C[k]} fillOpacity={k === "pv" ? 0.25 : 0.05} strokeWidth={2} dot={false} />)}</AreaChart>
+          {range === "day" ? <ComposedChart data={chartPoints}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} minTickGap={20} /><YAxis fontSize={10} width={36} unit="" /><Tooltip formatter={(v: number) => `${f(v, 2)} kW`} />
+            {keys.map((k) => <Area key={k} type="monotone" dataKey={k} name={L[k]} stroke={C[k]} fill={C[k]} fillOpacity={k === "pv" ? 0.25 : 0.05} strokeWidth={2} dot={false} />)}{compare && <Line dataKey="yesterday" name="إنتاج اليوم السابق" stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls={false} />}</ComposedChart>
           : <BarChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} tickFormatter={(t: string) => (range === "month" ? t.slice(8) : range === "year" ? t.slice(5) : t)} /><YAxis fontSize={10} width={44} /><Tooltip formatter={(v: number) => `${f(v)} kWh`} />
             {keys.map((k) => <Bar key={k} dataKey={k} name={L[k]} fill={C[k]} radius={[3, 3, 0, 0]} />)}</BarChart>}
         </ResponsiveContainer>}
