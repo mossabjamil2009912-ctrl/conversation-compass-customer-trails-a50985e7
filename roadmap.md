@@ -1,6 +1,7 @@
 # Roadmap
-- [ ] Reconnect Firebase Cloud Messaging, GitHub API and n8n in the newly moved workspace (latest request).
-- [ ] Show approved Zhamran location and restore verified administrator monitoring automatically; retain protected contacts on anonymous entry.
+- [x] Reconnect GitHub API and n8n in the newly moved workspace (latest request).
+- [ ] Reconnect Firebase Cloud Messaging in the newly moved workspace — blocked: connection card returned connection not found; requires a valid new workspace Firebase connection.
+- [x] Show approved Zhamran location and restore verified administrator monitoring automatically; verified both real administrator and anonymous entry on mobile; 28 tests passed.
 - [x] Simplify energy-flow paths without shadows or arrows; verified moving particles in live Zhamran on mobile/desktop, dark mode and reduced motion; 10 flow tests passed.
 - [x] Improve energy-flow spacing and visible directions; show measured source kW separately from labeled battery charge; verified live Zhamran on mobile/desktop, dark mode and reduced motion (10 flow tests passed).
 - [x] Open «متابعة محطات العملاء» without a password, with read-only station access and protected customer contacts/admin actions.
