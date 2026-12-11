@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Simplify energy-flow paths without shadows or arrows; verified moving particles in live Zhamran on mobile/desktop, dark mode and reduced motion; 10 flow tests passed.
 - [x] Improve energy-flow spacing and visible directions; show measured source kW separately from labeled battery charge; verified live Zhamran on mobile/desktop, dark mode and reduced motion (10 flow tests passed).
 - [x] Open «متابعة محطات العملاء» without a password, with read-only station access and protected customer contacts/admin actions.
 - [x] Rename the Zhamran station to «ظمران سنتر (سعوان - صنعاء)» and prefer the saved ACTES name in station views.

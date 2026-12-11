@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Home, UtilityPole, Fuel, Moon, Sun, Zap } from "lucide-react";
 import logo from "@/assets/actes-logo.png";
 import { batteryBand, flowDirection, flowDuration, flowNumber, flowSummary, isYemenNight, type FlowReadings } from "./station-utils";
@@ -36,18 +36,17 @@ function InverterNode({ state, alarm, alarmsKnown }: Pick<P, "state" | "alarm" |
 }
 
 export function PowerFlow({ state, alarm, alarmsKnown, ...r }: P) {
-  const id = useId().replace(/:/g, "");
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const night = now != null && isYemenNight(now);
   const summary = flowSummary(r);
   const genVisible = r.genKw != null && Number.isFinite(r.genKw);
   const lines = [
-    { k: "solar" as const, d: "M210 106V178", v: r.pvKw, arrow: "M203 136L210 144L217 136", pivot: "210 142", reverse: false },
-    { k: "load" as const, d: "M268 228H316", v: r.loadKw, arrow: "M287 221L295 228L287 235", pivot: "292 228", reverse: false },
-    { k: "grid" as const, d: "M104 228H152", v: r.gridKw, arrow: "M123 221L131 228L123 235", pivot: "128 228", reverse: (r.gridKw ?? 0) > 0 },
-    { k: "battery" as const, d: "M210 278V348", v: r.batteryKw, arrow: "M203 307L210 315L217 307", pivot: "210 313", reverse: (r.batteryKw ?? 0) < 0 },
-    ...(genVisible ? [{ k: "gen" as const, d: "M52 348V332Q52 318 68 318H154Q172 318 172 300V278", v: r.genKw, arrow: "M112 311L120 318L112 325", pivot: "117 318", reverse: false }] : []),
+    { k: "solar" as const, d: "M210 106V178", v: r.pvKw },
+    { k: "load" as const, d: "M268 228H316", v: r.loadKw },
+    { k: "grid" as const, d: "M104 228H152", v: r.gridKw },
+    { k: "battery" as const, d: "M210 278V348", v: r.batteryKw },
+    ...(genVisible ? [{ k: "gen" as const, d: "M52 348V332Q52 318 68 318H154Q172 318 172 300V278", v: r.genKw }] : []),
   ];
   const node = (x: number, y: number, label: string, value: number | null, art: ReactNode, tone: string, sub?: ReactNode, width = 104, height = 106) => <foreignObject x={x} y={y} width={width} height={height}>
     <div className={`flow-node flow-tone-${tone} ${value === 0 ? "flow-idle" : ""}`}>
@@ -57,20 +56,15 @@ export function PowerFlow({ state, alarm, alarmsKnown, ...r }: P) {
   return <figure aria-label="تدفق الطاقة الآن" className="energy-flow">
     <div className="flow-heading"><span><Zap size={14} /> تدفق الطاقة</span><span className="flow-heading-note">قراءات SolisCloud</span></div>
     <svg viewBox="0 0 420 466" className="flow-scene" role="img" aria-label="مسارات الطاقة اللحظية">
-      <defs><filter id={`${id}-glow`} x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5" /></filter></defs>
       {lines.map(l => {
         const dir = flowDirection(l.k, l.v);
         const color = l.k === "grid" && dir === -1 ? "var(--flow-battery)" : `var(--flow-${l.k})`;
         return <g key={l.k}>
-          <path d={l.d} stroke="var(--border)" strokeWidth="4" strokeLinecap="round" fill="none" />
+          <path d={l.d} stroke={dir === 0 ? "var(--border)" : color} strokeWidth="2" strokeOpacity={dir === 0 ? 1 : .3} strokeLinecap="round" fill="none" />
           {dir !== 0 && <>
-            <path d={l.d} stroke={color} strokeWidth="4" strokeOpacity=".65" strokeLinecap="round" fill="none" />
-            {[0, 1].map(n => <g key={n} className="flow-particle">
-              <circle r="6" fill={color} opacity=".6" filter={`url(#${id}-glow)`}><animateMotion dur={`${flowDuration(l.v ?? 0)}s`} begin={`${-n * flowDuration(l.v ?? 0) / 2}s`} repeatCount="indefinite" path={l.d} keyPoints={dir === -1 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" /></circle>
-              <circle r="3.5" fill={color}><animateMotion dur={`${flowDuration(l.v ?? 0)}s`} begin={`${-n * flowDuration(l.v ?? 0) / 2}s`} repeatCount="indefinite" path={l.d} keyPoints={dir === -1 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" /></circle>
-            </g>)}
-            <path d={l.arrow} transform={l.reverse ? `rotate(180 ${l.pivot})` : undefined} stroke="var(--card)" strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={l.arrow} transform={l.reverse ? `rotate(180 ${l.pivot})` : undefined} stroke={color} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            {[0, 1].map(n => <circle key={n} className="flow-particle" r="2.2" fill={color}>
+              <animateMotion dur={`${flowDuration(l.v ?? 0)}s`} begin={`${-n * flowDuration(l.v ?? 0) / 2}s`} repeatCount="indefinite" path={l.d} keyPoints={dir === -1 ? "1;0" : "0;1"} keyTimes="0;1" calcMode="linear" />
+            </circle>)}
           </>}
         </g>;
       })}
