@@ -2,7 +2,7 @@
 // Run: SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... bun scripts/export-data.mjs
 import { createClient } from "@supabase/supabase-js";
 import { writeFileSync, mkdirSync } from "fs";
-const T = ["app_settings","bot_texts","bot_steps","catalog_items","catalog_categories","catalogs","catalog_chunks","catalog_profiles","preset_reports","customers","messages","quotes","orders","orders_legacy","support_tickets","report_requests","notifications","bot_button_locks","acts_engineers","acts_service_requests","acts_reviews","acts_review_reports","acts_options","user_team","study_sms","customer_push_tokens","support_devices","monitored_systems","system_alerts","system_daily","system_readings"];
+const T = ["app_settings","bot_texts","bot_steps","catalog_items","catalog_categories","catalogs","catalog_chunks","catalog_profiles","preset_reports","customers","messages","quotes","orders","orders_legacy","support_tickets","report_requests","notifications","bot_button_locks","acts_engineers","acts_service_requests","acts_reviews","acts_review_reports","acts_options","user_team","study_sms","customer_push_tokens","support_devices","monitored_systems","system_alerts","system_daily","system_readings","station_reports","station_sms"];
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const sb = createClient(process.env.SUPABASE_URL, key, { auth: { persistSession: false }, global: { fetch: (i, o = {}) => { const h = new Headers(o.headers); if (key.startsWith("sb_")) h.delete("Authorization"); h.set("apikey", key); return fetch(i, { ...o, headers: h }); } } });
 mkdirSync("data/backup", { recursive: true });

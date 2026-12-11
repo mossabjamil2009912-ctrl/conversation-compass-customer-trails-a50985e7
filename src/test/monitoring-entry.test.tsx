@@ -5,7 +5,7 @@ import { MonitoringAdmin } from "@/components/monitoring/MonitoringAdmin";
 const api = vi.hoisted(() => ({ public: vi.fn(), admin: vi.fn(), sync: vi.fn(), mutation: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/monitoring.functions", () => ({ publicSystems: api.public, adminSystems: api.admin, adminSyncSolis: api.sync,
- adminRemoveSystem: api.mutation, adminSaveSystem: api.mutation, adminTestSystem: api.mutation }));
+ adminLinkCustomer: api.mutation, adminRemoveSystem: api.mutation, adminSaveSystem: api.mutation, adminTestSystem: api.mutation }));
 vi.mock("@/lib/use-back-layer", () => ({ useBackLayer: () => {} }));
 vi.mock("@/components/monitoring/station/StationView", () => ({ StationView: () => null }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });

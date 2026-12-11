@@ -147,3 +147,18 @@ export const stationView = createServerFn({ method: "POST" })
       return { ok: true as const, alarms: await S.solisAlarms(sys.station_id) };
     } catch (e) { console.error("station view", e); return { ok: false as const, error: "تعذر الاتصال بـ Solis، حاول بعد قليل" }; }
   });
+
+/** Edit customer contact only after verified staff access; station identity stays unchanged. */
+export const adminLinkCustomer = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ pw: Pw, id: z.string().uuid(), phone: z.string().max(30), smsAlerts: z.boolean(), weeklyReport: z.boolean() }).parse(d))
+  .handler(async ({ data }) => {
+    await admin(data.pw);
+    const { normalizeYemeniPhone } = await import("./study-sms");
+    const { storedPhone } = await import("./support-channel");
+    const phone = normalizeYemeniPhone(data.phone);
+    if (!phone) throw new Error("رقم الجوال غير صحيح");
+    const { supabaseAdmin: db } = await import("./db.server");
+    const { data: row, error } = await db.from("monitored_systems").update({ customer_phone: storedPhone(phone), sms_alerts: data.smsAlerts, weekly_report: data.weeklyReport }).eq("id", data.id).select("id").maybeSingle();
+    if (error || !row) throw new Error("تعذر حفظ ربط العميل");
+    return { ok: true };
+  });

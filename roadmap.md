@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Link station customer phones with protected editing, critical SMS and weekly measured reports; verify delivery logic and schedule.
 - [x] Restore managed 15-minute station poll; production callback verified (anonymous 401, authenticated 200: 2 systems read), list refresh every minute/on close and actual Yemen reading time verified on mobile; 12 tests passed. First timed delivery not yet observed.
 - [x] Remove attention-first station sorting and relative last-contact labels; restore the compact original station counters and daily-production card.
 - [x] Remove station chart «الكل» and display large measured values in mega units across station screens and reports; 26 tests passed and live Zhamran production/year chart verified.

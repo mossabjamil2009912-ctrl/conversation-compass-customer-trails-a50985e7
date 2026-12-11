@@ -748,8 +748,10 @@ export type Database = {
           id: string
           last_seen_at: string | null
           serial: string
+          sms_alerts: boolean
           station_id: string
           tariff_per_kwh: number
+          weekly_report: boolean
         }
         ComputedFields: never
         Insert: {
@@ -762,8 +764,10 @@ export type Database = {
           id?: string
           last_seen_at?: string | null
           serial?: string
+          sms_alerts?: boolean
           station_id: string
           tariff_per_kwh?: number
+          weekly_report?: boolean
         }
         Update: {
           active?: boolean
@@ -775,8 +779,10 @@ export type Database = {
           id?: string
           last_seen_at?: string | null
           serial?: string
+          sms_alerts?: boolean
           station_id?: string
           tariff_per_kwh?: number
+          weekly_report?: boolean
         }
         Relationships: []
       }
@@ -1029,6 +1035,96 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      station_reports: {
+        Row: {
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          snapshot: NonNullable<Json>
+          system_id: string
+          week_end: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          snapshot: NonNullable<Json>
+          system_id: string
+          week_end: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          snapshot?: NonNullable<Json>
+          system_id?: string
+          week_end?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "station_reports_system_id_fkey"
+            columns: ["system_id"]
+            isOneToOne: false
+            referencedRelation: "monitored_systems"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      station_sms: {
+        Row: {
+          attempts: number
+          body: string
+          created_at: string
+          error: string | null
+          event_key: string
+          id: string
+          kind: string
+          next_attempt_at: string
+          phone: string
+          status: string
+          system_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          body: string
+          created_at?: string
+          error?: string | null
+          event_key: string
+          id?: string
+          kind: string
+          next_attempt_at?: string
+          phone: string
+          status?: string
+          system_id: string
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          created_at?: string
+          error?: string | null
+          event_key?: string
+          id?: string
+          kind?: string
+          next_attempt_at?: string
+          phone?: string
+          status?: string
+          system_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "station_sms_system_id_fkey"
+            columns: ["system_id"]
+            isOneToOne: false
+            referencedRelation: "monitored_systems"
             referencedColumns: ["id"]
           },
         ]

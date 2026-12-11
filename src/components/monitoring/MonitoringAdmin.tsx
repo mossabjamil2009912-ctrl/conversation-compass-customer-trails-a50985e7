@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { adminSyncSolis, adminRemoveSystem, adminSaveSystem, adminSystems, adminTestSystem, publicSystems } from "@/lib/monitoring.functions";
 import { BRANDS, type Brand } from "@/lib/telemetry/types";
 import { useBackLayer } from "@/lib/use-back-layer";
+import { StationCustomerLink } from "./StationCustomerLink";
 import { SystemDashboard } from "./SystemDashboard";
 import { StationView } from "./station/StationView";
 import { measuredTotal } from "./station/station-analytics";
@@ -91,6 +92,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
         {sel.brand === "solis"
           ? <StationView systemId={sel.id} pw={pw} publicRead={readOnly} name={sel.customer_name || sel.station_id} customer={sel.customer_phone || undefined} tariff={Number(sel.tariff_per_kwh)} expectedDaily={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />
           : <SystemDashboard id={sel.id} data={d} tariff={Number(sel.tariff_per_kwh)} expected={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />}
+        {!readOnly && <StationCustomerLink key={sel.id} pw={pw} system={sel} onSaved={() => { void q.refetch(); }} />}
         {!readOnly && <Button variant="destructive" onClick={() => { if (confirm("إلغاء ربط هذه المنظومة؟")) del.mutate(sel.id); }}>إلغاء الربط</Button>}
       </div>
     </div>}

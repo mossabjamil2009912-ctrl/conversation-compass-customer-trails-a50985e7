@@ -18,6 +18,7 @@ import { Route as UserRouteImport } from './routes/user'
 import { Route as ActsIndexRouteImport } from './routes/acts.index'
 import { Route as ActsAddRouteImport } from './routes/acts_.add'
 import { Route as ActsJoinRouteImport } from './routes/acts_.join'
+import { Route as RCodeRouteImport } from './routes/r/$code'
 import { Route as SCodeRouteImport } from './routes/s/$code'
 import { Route as ActsRateTokenRouteImport } from './routes/acts.rate.$token'
 import { Route as ApiPublicActsBridgeRouteImport } from './routes/api/public/acts-bridge'
@@ -40,6 +41,7 @@ import { Route as ApiPublicCustomerLinkRouteImport } from './routes/api/public/c
 import { Route as ApiPublicDesktopAppRouteImport } from './routes/api/public/desktop-app'
 import { Route as ApiPublicHeaderImageRouteImport } from './routes/api/public/header-image'
 import { Route as ApiPublicJobsGithubBackupRouteImport } from './routes/api/public/jobs/github-backup'
+import { Route as ApiPublicJobsStationWeeklyRouteImport } from './routes/api/public/jobs/station-weekly'
 import { Route as ApiPublicJobsStudySmsRouteImport } from './routes/api/public/jobs/study-sms'
 import { Route as ApiPublicJobsTelemetryPollRouteImport } from './routes/api/public/jobs/telemetry-poll'
 
@@ -86,6 +88,11 @@ const ActsAddRoute = ActsAddRouteImport.update({
 const ActsJoinRoute = ActsJoinRouteImport.update({
   id: '/acts_/join',
   path: '/acts/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SCodeRoute = SCodeRouteImport.update({
@@ -202,6 +209,12 @@ const ApiPublicJobsGithubBackupRoute =
     path: '/api/public/jobs/github-backup',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsStationWeeklyRoute =
+  ApiPublicJobsStationWeeklyRouteImport.update({
+    id: '/api/public/jobs/station-weekly',
+    path: '/api/public/jobs/station-weekly',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsStudySmsRoute = ApiPublicJobsStudySmsRouteImport.update({
   id: '/api/public/jobs/study-sms',
   path: '/api/public/jobs/study-sms',
@@ -223,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
+  '/r/$code': typeof RCodeRoute
   '/s/$code': typeof SCodeRoute
   '/acts/': typeof ActsIndexRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
@@ -246,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
+  '/api/public/jobs/station-weekly': typeof ApiPublicJobsStationWeeklyRoute
   '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
   '/api/public/jobs/telemetry-poll': typeof ApiPublicJobsTelemetryPollRoute
 }
@@ -257,6 +272,7 @@ export interface FileRoutesByTo {
   '/user': typeof UserRoute
   '/acts/add': typeof ActsAddRoute
   '/acts/join': typeof ActsJoinRoute
+  '/r/$code': typeof RCodeRoute
   '/s/$code': typeof SCodeRoute
   '/acts': typeof ActsIndexRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
@@ -280,6 +296,7 @@ export interface FileRoutesByTo {
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
+  '/api/public/jobs/station-weekly': typeof ApiPublicJobsStationWeeklyRoute
   '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
   '/api/public/jobs/telemetry-poll': typeof ApiPublicJobsTelemetryPollRoute
 }
@@ -293,6 +310,7 @@ export interface FileRoutesById {
   '/user': typeof UserRoute
   '/acts_/add': typeof ActsAddRoute
   '/acts_/join': typeof ActsJoinRoute
+  '/r/$code': typeof RCodeRoute
   '/s/$code': typeof SCodeRoute
   '/acts/': typeof ActsIndexRoute
   '/acts/rate/$token': typeof ActsRateTokenRoute
@@ -316,6 +334,7 @@ export interface FileRoutesById {
   '/api/public/desktop-app': typeof ApiPublicDesktopAppRoute
   '/api/public/header-image': typeof ApiPublicHeaderImageRoute
   '/api/public/jobs/github-backup': typeof ApiPublicJobsGithubBackupRoute
+  '/api/public/jobs/station-weekly': typeof ApiPublicJobsStationWeeklyRoute
   '/api/public/jobs/study-sms': typeof ApiPublicJobsStudySmsRoute
   '/api/public/jobs/telemetry-poll': typeof ApiPublicJobsTelemetryPollRoute
 }
@@ -330,6 +349,7 @@ export interface FileRouteTypes {
     | '/user'
     | '/acts/add'
     | '/acts/join'
+    | '/r/$code'
     | '/s/$code'
     | '/acts/'
     | '/acts/rate/$token'
@@ -353,6 +373,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-app'
     | '/api/public/header-image'
     | '/api/public/jobs/github-backup'
+    | '/api/public/jobs/station-weekly'
     | '/api/public/jobs/study-sms'
     | '/api/public/jobs/telemetry-poll'
   fileRoutesByTo: FileRoutesByTo
@@ -364,6 +385,7 @@ export interface FileRouteTypes {
     | '/user'
     | '/acts/add'
     | '/acts/join'
+    | '/r/$code'
     | '/s/$code'
     | '/acts'
     | '/acts/rate/$token'
@@ -387,6 +409,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-app'
     | '/api/public/header-image'
     | '/api/public/jobs/github-backup'
+    | '/api/public/jobs/station-weekly'
     | '/api/public/jobs/study-sms'
     | '/api/public/jobs/telemetry-poll'
   id:
@@ -399,6 +422,7 @@ export interface FileRouteTypes {
     | '/user'
     | '/acts_/add'
     | '/acts_/join'
+    | '/r/$code'
     | '/s/$code'
     | '/acts/'
     | '/acts/rate/$token'
@@ -422,6 +446,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop-app'
     | '/api/public/header-image'
     | '/api/public/jobs/github-backup'
+    | '/api/public/jobs/station-weekly'
     | '/api/public/jobs/study-sms'
     | '/api/public/jobs/telemetry-poll'
   fileRoutesById: FileRoutesById
@@ -435,6 +460,7 @@ export interface RootRouteChildren {
   UserRoute: typeof UserRoute
   ActsAddRoute: typeof ActsAddRoute
   ActsJoinRoute: typeof ActsJoinRoute
+  RCodeRoute: typeof RCodeRoute
   SCodeRoute: typeof SCodeRoute
   ApiPublicActsBridgeRoute: typeof ApiPublicActsBridgeRoute
   ApiPublicAppVersionRoute: typeof ApiPublicAppVersionRoute
@@ -456,6 +482,7 @@ export interface RootRouteChildren {
   ApiPublicDesktopAppRoute: typeof ApiPublicDesktopAppRoute
   ApiPublicHeaderImageRoute: typeof ApiPublicHeaderImageRoute
   ApiPublicJobsGithubBackupRoute: typeof ApiPublicJobsGithubBackupRoute
+  ApiPublicJobsStationWeeklyRoute: typeof ApiPublicJobsStationWeeklyRoute
   ApiPublicJobsStudySmsRoute: typeof ApiPublicJobsStudySmsRoute
   ApiPublicJobsTelemetryPollRoute: typeof ApiPublicJobsTelemetryPollRoute
 }
@@ -523,6 +550,13 @@ declare module '@tanstack/react-router' {
       path: '/acts/join'
       fullPath: '/acts/join'
       preLoaderRoute: typeof ActsJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$code': {
@@ -679,6 +713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsGithubBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/station-weekly': {
+      id: '/api/public/jobs/station-weekly'
+      path: '/api/public/jobs/station-weekly'
+      fullPath: '/api/public/jobs/station-weekly'
+      preLoaderRoute: typeof ApiPublicJobsStationWeeklyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/study-sms': {
       id: '/api/public/jobs/study-sms'
       path: '/api/public/jobs/study-sms'
@@ -717,6 +758,7 @@ const rootRouteChildren: RootRouteChildren = {
   UserRoute: UserRoute,
   ActsAddRoute: ActsAddRoute,
   ActsJoinRoute: ActsJoinRoute,
+  RCodeRoute: RCodeRoute,
   SCodeRoute: SCodeRoute,
   ApiPublicActsBridgeRoute: ApiPublicActsBridgeRoute,
   ApiPublicAppVersionRoute: ApiPublicAppVersionRoute,
@@ -738,6 +780,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDesktopAppRoute: ApiPublicDesktopAppRoute,
   ApiPublicHeaderImageRoute: ApiPublicHeaderImageRoute,
   ApiPublicJobsGithubBackupRoute: ApiPublicJobsGithubBackupRoute,
+  ApiPublicJobsStationWeeklyRoute: ApiPublicJobsStationWeeklyRoute,
   ApiPublicJobsStudySmsRoute: ApiPublicJobsStudySmsRoute,
   ApiPublicJobsTelemetryPollRoute: ApiPublicJobsTelemetryPollRoute,
 }

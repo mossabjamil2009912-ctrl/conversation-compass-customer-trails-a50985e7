@@ -24,12 +24,14 @@ export async function pollAll() {
       await db.from("monitored_systems").update({ last_seen_at: r.ts }).eq("id", s.id);
       const day = yemenDay(r.ts);
       const { data: prev } = await db.from("system_daily").select("pv_kwh, empty_at").eq("system_id", s.id).eq("day", day).maybeSingle();
-      const pv = r.dayPvKwh ?? Number(prev?.pv_kwh ?? 0) + (r.pvKw ?? 0) * 0.25;
+      const pv = r.dayPvKwh;
       const hour = (new Date(r.ts).getUTCHours() + 3) % 24;
       const empty = prev?.empty_at ?? (r.soc != null && r.soc <= EMPTY_SOC && hour >= 17 ? r.ts : null);
-      await db.from("system_daily").upsert({ system_id: s.id, day, pv_kwh: pv, expected_kwh: s.expected_daily_kwh, empty_at: empty }, { onConflict: "system_id,day" });
+      if (pv != null) await db.from("system_daily").upsert({ system_id: s.id, day, pv_kwh: pv, expected_kwh: s.expected_daily_kwh, empty_at: empty }, { onConflict: "system_id,day" });
     } catch (e) {
       failed++;
+      const { data: latest } = await db.from("system_readings").select("fault_codes").eq("system_id", s.id).order("ts", { ascending: false }).limit(1).maybeSingle();
+      faults = latest?.fault_codes ?? [];
       console.error("telemetry", s.id, e instanceof Error ? e.message : e);
     }
     const { data: days } = await db.from("system_daily").select("pv_kwh, expected_kwh, empty_at, day").eq("system_id", s.id).lt("day", yemenDay(now)).order("day", { ascending: false }).limit(5);
@@ -37,19 +39,23 @@ export async function pollAll() {
     await syncAlerts(s, want);
   }
   await db.from("system_readings").delete().lt("ts", new Date(Date.now() - 90 * 864e5).toISOString());
-  return { systems: systems?.length ?? 0, ok, failed };
+  const { deliverStationSms } = await import("./customer-sms.server");
+  const sms = await deliverStationSms();
+  return { systems: systems?.length ?? 0, ok, failed, sms };
 }
 
-type Sys = { id: string; customer_phone: string; customer_name: string };
+type Sys = { id: string; customer_phone: string; customer_name: string; sms_alerts: boolean; weekly_report: boolean };
 async function syncAlerts(s: Sys, want: Map<AlertKind, string>) {
   const { supabaseAdmin: db } = await import("@/lib/db.server");
   const { data: open } = await db.from("system_alerts").select("id, kind").eq("system_id", s.id).is("resolved_at", null);
-  const openKinds = new Set((open ?? []).map((a) => a.kind));
+  const { queueCriticalSms } = await import("./customer-sms.server");
   for (const a of open ?? []) if (!want.has(a.kind as AlertKind)) await db.from("system_alerts").update({ resolved_at: new Date().toISOString() }).eq("id", a.id);
   for (const [kind, detail] of want) {
-    if (openKinds.has(kind)) { await db.from("system_alerts").update({ detail }).eq("system_id", s.id).eq("kind", kind).is("resolved_at", null); continue; }
-    const { error } = await db.from("system_alerts").insert({ system_id: s.id, kind, detail });
-    if (error) continue;
+    const existing = open?.find(a => a.kind === kind);
+    if (existing) { await queueCriticalSms(s, kind, existing.id); await db.from("system_alerts").update({ detail }).eq("system_id", s.id).eq("kind", kind).is("resolved_at", null); continue; }
+    const { data: inserted, error } = await db.from("system_alerts").insert({ system_id: s.id, kind, detail }).select("id").single();
+    if (error || !inserted) continue;
+    await queueCriticalSms(s, kind, inserted.id);
     if (kind === "fault" || kind === "low_output") await notifyCustomer(s, kind, detail);
   }
 }
@@ -58,6 +64,8 @@ async function syncAlerts(s: Sys, want: Map<AlertKind, string>) {
 async function notifyCustomer(s: Sys, kind: AlertKind, detail: string) {
   const { supabaseAdmin: db } = await import("@/lib/db.server");
   const { storedPhone } = await import("../support-channel");
+  const { normalizeYemeniPhone } = await import("../study-sms");
+  if (!normalizeYemeniPhone(s.customer_phone)) return;
   const phone = storedPhone(s.customer_phone);
   const text = `تنبيه منظومتك: ${ALERT_LABELS[kind]} (${detail}). فريق أكتس سيتواصل معك.`;
   let { data: c } = await db.from("customers").select("id").eq("phone", phone).maybeSingle();

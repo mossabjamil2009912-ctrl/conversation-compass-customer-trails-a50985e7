@@ -1,5 +1,5 @@
 {
- "exported_at": "2026-12-11T03:26:31.434Z",
+ "exported_at": "2026-12-11T03:44:28.734Z",
  "rows": {
   "app_settings": 6,
   "bot_texts": 26,
@@ -31,6 +31,8 @@
   "monitored_systems": 2,
   "system_alerts": 1,
   "system_daily": 2,
-  "system_readings": 3
+  "system_readings": 4,
+  "station_reports": 0,
+  "station_sms": 0
  }
 }
