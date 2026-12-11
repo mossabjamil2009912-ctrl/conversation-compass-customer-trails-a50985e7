@@ -15,17 +15,17 @@ import { stationText } from "./station-units";
 type Alarm = { message: string; level: number };
 const fmt = stationText;
 
-function ReportBody({ o, alarms, alarmsKnown }: { o: StationOverview; alarms: Alarm[]; alarmsKnown: boolean }) {
+function ReportBody({ o, alarms, alarmsKnown, source }: { source: string; o: StationOverview; alarms: Alarm[]; alarmsKnown: boolean }) {
   const top = [...alarms].sort((a, b) => b.level - a.level)[0];
   const section = (title: string, rows: [string, string][]) => <section className="report-block"><h2>{title}</h2><div className="report-grid">{rows.map(([label, value]) => <div key={label}><span>{label}</span><b dir="auto">{value}</b></div>)}</div></section>;
   return <article className="station-report" dir="rtl">
-    <header className="report-block"><img src={logo} alt="ACTES" /><div><h1>تقرير متابعة المحطة</h1><h2>{o.name}</h2><p>{o.address || "—"}</p><p>وقت قراءة SolisCloud: {o.updatedAt ? new Date(o.updatedAt).toLocaleString("ar", { timeZone: "Asia/Aden" }) : "—"}</p></div></header>
-    <section className="report-block"><PowerFlow pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} state={o.state} alarm={top} alarmsKnown={alarmsKnown} /></section>
+    <header className="report-block"><img src={logo} alt="ACTES" /><div><h1>تقرير متابعة المحطة</h1><h2>{o.name}</h2><p>{o.address || "—"}</p><p>وقت قراءة {source}: {o.updatedAt ? new Date(o.updatedAt).toLocaleString("ar", { timeZone: "Asia/Aden" }) : "—"}</p></div></header>
+    <section className="report-block"><PowerFlow source={source} pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} state={o.state} alarm={top} alarmsKnown={alarmsKnown} /></section>
     {section("الإنتاج", [["اليوم", fmt(o.dayKwh, "kWh")], ["الشهر", fmt(o.monthKwh, "kWh")], ["السنة", fmt(o.yearKwh, "kWh")], ["الإجمالي", fmt(o.totalKwh, "kWh")]])}
     {section("الطاقة اليوم", [["الاستهلاك", fmt(o.dayLoadKwh, "kWh")], ["شراء من الشبكة", fmt(o.dayGridBuyKwh, "kWh")], ["تصدير للشبكة", fmt(o.dayGridSellKwh, "kWh")], ["شحن البطارية", fmt(o.dayBatChargeKwh, "kWh")], ["تفريغ البطارية", fmt(o.dayBatDischargeKwh, "kWh")], ["مستوى شحن البطارية", fmt(o.soc, "%")]])}
-    {section("البيئة والدخل المسجل في SolisCloud", [["تجنّب CO₂", fmt(o.co2Ton, "طن")], ["أشجار مكافئة", fmt(o.trees, "")], ["دخل الشهر", fmt(o.monthIncome, o.currency)], ["الدخل الكلي", fmt(o.totalIncome, o.currency)]])}
+    {section(`البيئة والدخل المسجل في ${source}`, [["تجنّب CO₂", fmt(o.co2Ton, "طن")], ["أشجار مكافئة", fmt(o.trees, "")], ["دخل الشهر", fmt(o.monthIncome, o.currency)], ["الدخل الكلي", fmt(o.totalIncome, o.currency)]])}
     <section className="report-block"><h2>التنبيهات النشطة</h2>{!alarmsKnown ? <p>تفاصيل التنبيهات غير متاحة</p> : alarms.length === 0 ? <p>لا توجد تنبيهات نشطة</p> : alarms.map((a, i) => <p key={i}>{a.message}</p>)}</section>
-    <footer className="report-block">ACTES · قراءات فعلية من SolisCloud · «—» تعني أن القيمة غير متاحة · وقت إعداد التقرير {new Date().toLocaleString("ar", { timeZone: "Asia/Aden" })}</footer>
+    <footer className="report-block">ACTES · قراءات فعلية من {source} · «—» تعني أن القيمة غير متاحة · وقت إعداد التقرير {new Date().toLocaleString("ar", { timeZone: "Asia/Aden" })}</footer>
   </article>;
 }
 
@@ -54,7 +54,7 @@ function reportCss() {
   return `:root{${tokens}--flow-glass:var(--card);--flow-shadow:none}*{box-sizing:border-box;animation:none!important}body{margin:0;color:var(--foreground);background:var(--background);font-family:Cairo,sans-serif;letter-spacing:0}${flow.join("\n")} .station-report{width:700px;padding:12px}.report-block{margin-bottom:20px}header{display:flex;gap:22px;align-items:center;border-bottom:2px solid var(--primary);padding-bottom:16px}header img{width:110px;height:65px;object-fit:contain}h1{font-size:24px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}p{font-size:12px;line-height:1.8;margin:4px 0;overflow-wrap:anywhere}.report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.report-grid>div{padding:10px;border:1px solid var(--border);border-radius:6px}.report-grid span{display:block;font-size:12px;color:var(--muted-foreground)}.report-grid b{display:block;font-size:17px;margin-top:4px}.flow-scene{max-width:360px;margin-top:0}.flow-heading-note{font-size:12px}.flow-particle{display:none}.flow-summary{margin-top:8px}footer{font-size:10px;border-top:1px solid var(--border);padding-top:10px;color:var(--muted-foreground)}`;
 }
 
-export function StationReport({ o, alarms, alarmsKnown, onClose }: { o: StationOverview; alarms: Alarm[]; alarmsKnown: boolean; onClose: () => void }) {
+export function StationReport({ o, alarms, alarmsKnown, onClose, source = "SolisCloud" }: { source?: string; o: StationOverview; alarms: Alarm[]; alarmsKnown: boolean; onClose: () => void }) {
   useBackLayer(true, onClose);
   const [file, setFile] = useState<{ blob: Blob; url: string } | null>(null);
   const [error, setError] = useState("");
@@ -63,7 +63,7 @@ export function StationReport({ o, alarms, alarmsKnown, onClose }: { o: StationO
     void (async () => {
       try {
         const { cairoFontCss, vectorFlowPdf } = await import("@/lib/dom-pdf");
-        const markup = renderToStaticMarkup(<ReportBody o={o} alarms={alarms} alarmsKnown={alarmsKnown} />).replace(/<animateMotion[^>]*><\/animateMotion>/g, "");
+        const markup = renderToStaticMarkup(<ReportBody source={source} o={o} alarms={alarms} alarmsKnown={alarmsKnown} />).replace(/<animateMotion[^>]*><\/animateMotion>/g, "");
         const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${cairoFontCss()}${reportCss()}</style></head><body>${markup}</body></html>`;
         const blob = pdfBlob(await vectorFlowPdf(html, { width: 700, root: ".station-report", breakAt: ".report-block", mx: 12, my: 12 }));
         if (dead) return;
@@ -71,7 +71,7 @@ export function StationReport({ o, alarms, alarmsKnown, onClose }: { o: StationO
       } catch { if (!dead) setError("تعذر تجهيز التقرير، أغلق النافذة وأعد المحاولة"); }
     })();
     return () => { dead = true; if (url) URL.revokeObjectURL(url); };
-  }, [o, alarms, alarmsKnown]);
+  }, [o, alarms, alarmsKnown, source]);
   return <div className="fixed inset-0 z-[70] flex flex-col bg-background" dir="rtl" role="dialog" aria-modal="true" aria-label="تقرير المحطة">
     <div className="flex items-center justify-between gap-2 border-b border-border p-3"><h2 className="text-sm font-bold">تقرير المحطة</h2><Button variant="ghost" size="icon" aria-label="إغلاق التقرير" onClick={onClose}><X className="h-5 w-5" /></Button></div>
     {file ? <PdfView url={file.url} autoRotate={false} /> : <div className="grid flex-1 place-items-center p-4" role="status">{error || "جارٍ تجهيز تقرير المحطة..."}</div>}

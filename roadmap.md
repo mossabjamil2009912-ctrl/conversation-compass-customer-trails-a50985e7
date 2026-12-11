@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Give Deye the shared Solis station layout with distinct colors and measured-only readings; verify both brands on mobile and desktop.
 - [x] Reconnect GitHub API after the newest workspace move (03:47 request).
 - [ ] Reconnect n8n after the newest workspace move — blocked: user declined the connection card.
 - [x] Link station customer phones with protected editing, critical SMS and weekly measured reports; 30 tests passed, real protected editor readback and generated report verified on phone/desktop; simulated provider delivery and duplicate prevention checked; Friday 08:11 Yemen schedule configured. No real SMS sent.

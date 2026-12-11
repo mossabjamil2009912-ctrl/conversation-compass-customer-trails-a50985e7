@@ -5,11 +5,12 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, ComposedCh
 import { ChevronLeft, ChevronRight, Leaf, Trees, Wallet, RefreshCw, FileText } from "lucide-react";
 import logo from "@/assets/actes-logo.png";
 import { stationView } from "@/lib/monitoring.functions";
+import type { StationOverview } from "@/lib/telemetry/solis.server";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { PowerFlow } from "./PowerFlow";
 import { Button } from "@/components/ui/button";
 import { StationReport } from "./StationReport";
-import { compareProduction, sourceAnalysis } from "./station-analytics";
+import { compareProduction, measuredTotal, sourceAnalysis } from "./station-analytics";
 import { alarmAr, shiftDate, stationAddress, todayFor, type Range } from "./station-utils";
 
 import { stationText, stationValue } from "./station-units";
@@ -24,7 +25,8 @@ const C = { pv: "var(--flow-solar)", load: "var(--flow-load)", grid: "var(--flow
 const STATE: Record<number, { t: string; c: string }> = { 1: { t: "متصلة", c: "bg-primary/10 text-primary" }, 2: { t: "غير متصلة", c: "bg-muted text-muted-foreground" }, 3: { t: "تنبيه", c: "bg-orange-500/10 text-orange-600" } };
 
 /** SolisCloud-equivalent station screen in the ACTES identity. `pw` absent = customer read-only. */
-export function StationView({ systemId, pw, name, expectedDaily, customer, publicRead = false }: { systemId: string; pw?: string; name: string; expectedDaily: number | null; tariff: number; customer?: string | undefined; publicRead?: boolean }) {
+export function StationView({ systemId, pw, name, expectedDaily, customer, publicRead = false, brand = "solis" }: { brand?: "solis" | "deye"; systemId: string; pw?: string; name: string; expectedDaily: number | null; tariff: number; customer?: string | undefined; publicRead?: boolean }) {
+  const source = brand === "deye" ? "Deye Cloud" : "SolisCloud";
   const [tab, setTab] = useState<Tab>("overview");
   useBackLayer(tab !== "overview", () => setTab("overview"));
   const fn = useServerFn(stationView);
@@ -38,39 +40,40 @@ export function StationView({ systemId, pw, name, expectedDaily, customer, publi
   const openAl = (al.data?.ok ? al.data.alarms ?? [] : []).filter((a) => a.open);
   const danger = openAl.some((a) => a.level >= 3);
   const [why, setWhy] = useState(false);
-  const st = danger ? { t: "تنبيه", c: "bg-red-600/10 text-red-600" } : openAl.length && o?.state !== 2 ? STATE[3]! : STATE[o?.state ?? 0] ?? { t: "—", c: "bg-muted" };
+  useBackLayer(why, () => setWhy(false));
+  const st = danger ? { t: "تنبيه", c: "bg-red-600/10 text-red-600" } : openAl.length && o?.state !== 2 ? (STATE[3] ?? { t: "تنبيه", c: "bg-muted" }) : STATE[o?.state ?? 0] ?? { t: "—", c: "bg-muted" };
   const [report, setReport] = useState<{ o: O; alarms: { message: string; level: number }[]; alarmsKnown: boolean } | null>(null);
   const hasIssue = danger || openAl.length > 0 || o?.state === 3;
-  return <div dir="rtl" className="grid gap-3">
+  return <div dir="rtl" data-station-brand={brand} className={`station-view station-${brand} grid gap-3`}>
     <div className="sticky top-0 z-10 -mx-1 grid gap-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 station-header rounded-xl border border-border bg-card px-3 py-2">
         <img src={logo} alt="ACTES" className="h-8 w-auto shrink-0" />
-        <div className="min-w-0"><p className="break-words text-sm font-bold">{stationName}</p><p className="truncate text-[11px] text-muted-foreground"><span dir="ltr">{stationText(o?.capacityKwp, "kWp")}</span> · آخر تحديث {o?.updatedAt ? new Date(o.updatedAt).toLocaleString("ar", { dateStyle: "short", timeStyle: "short" }) : "—"}</p></div>
-        <button type="button" disabled={!hasIssue} aria-expanded={why} onClick={() => setWhy(!why)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${st.c}`}>{st.t}</button>
-        <button type="button" aria-label="تحديث" onClick={() => void ov.refetch()} className="shrink-0 rounded-full p-1.5 hover:bg-muted"><RefreshCw className={`h-4 w-4 ${ov.isFetching ? "animate-spin" : ""}`} /></button>
+        <div className="min-w-0"><p className="break-words text-sm font-bold">{stationName}</p><span className="text-[10px] font-bold text-primary" dir="ltr">{source}</span><p className="truncate text-[11px] text-muted-foreground"><span dir="ltr">{stationText(o?.capacityKwp, "kWp")}</span> · آخر تحديث {o?.updatedAt ? new Date(o.updatedAt).toLocaleString("ar", { dateStyle: "short", timeStyle: "short" }) : "—"}</p></div>
+        <Button variant="ghost" size="sm" type="button" disabled={!hasIssue} aria-expanded={why} onClick={() => setWhy(!why)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${st.c}`}>{st.t}</Button>
+        <Button variant="ghost" size="sm" type="button" aria-label="تحديث" onClick={() => void ov.refetch()} className="shrink-0 rounded-full p-1.5 hover:bg-muted"><RefreshCw className={`h-4 w-4 ${ov.isFetching ? "animate-spin" : ""}`} /></Button>
       </div>
       {why && hasIssue && <div role="status" className={`rounded-lg border px-2 py-1 text-[11px] leading-5 ${danger ? "border-red-600/30 text-red-700" : "border-orange-500/30 text-orange-700"}`}>
-        {openAl.length ? openAl.map((a, i) => <p key={i}>• {alarmAr(a.msg)}{a.device ? <span className="text-muted-foreground" dir="ltr"> · {a.device}</span> : null}</p>) : <p>• المحطة في حالة تنبيه في SolisCloud دون تفاصيل إضافية</p>}
+        {openAl.length ? openAl.map((a, i) => <p key={i}>• {alarmAr(a.msg)}{a.device ? <span className="text-muted-foreground" dir="ltr"> · {a.device}</span> : null}</p>) : <p>• المحطة في حالة تنبيه في {source} دون تفاصيل إضافية</p>}
       </div>}
       <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist">
-        {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)} className={`shrink-0 border-b-2 px-3 py-1.5 text-xs font-bold ${tab === t.id ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{t.l}</button>)}
+        {TABS.map((t) => <Button variant="ghost" size="sm" key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)} className={`shrink-0 border-b-2 px-3 py-1.5 text-xs font-bold ${tab === t.id ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{t.l}</Button>)}
       </div>
     </div>
     <div className="flex justify-end"><Button variant="outline" size="sm" disabled={!o} onClick={() => { if (o) setReport({ o, alarms: openAl.map(a => ({ message: alarmAr(a.msg), level: a.level })), alarmsKnown: al.data?.ok === true }); }}><FileText className="h-4 w-4" />تقرير المحطة</Button></div>
-    {report && <StationReport {...report} onClose={() => setReport(null)} />}
+    {report && <StationReport {...report} source={source} onClose={() => setReport(null)} />}
     {ov.isLoading ? <p role="status" className="text-sm text-muted-foreground">جارٍ التحميل...</p> : ov.data && !ov.data.ok ? <p role="alert" className="text-sm text-destructive">{ov.data.error}</p> : ov.isError ? <p role="alert" className="text-sm text-destructive">تعذر التحميل</p> : o && <>
-      {tab === "overview" && <Overview o={o} alarm={openAl[0] ? { message: alarmAr(openAl.reduce((highest, a) => a.level > highest.level ? a : highest, openAl[0]).msg), level: danger ? 3 : openAl[0].level } : undefined} alarmsKnown={al.data?.ok === true} />}
+      {tab === "overview" && <Overview o={o} source={source} alarm={openAl[0] ? { message: alarmAr(openAl.reduce((highest, a) => a.level > highest.level ? a : highest, openAl[0]).msg), level: danger ? 3 : openAl[0].level } : undefined} alarmsKnown={al.data?.ok === true} />}
       {tab === "charts" && <Charts get={get} id={cacheId} />}
       {tab === "devices" && <Devices get={get} id={cacheId} only="all" />}
       {tab === "battery" && <><BatteryDay get={get} id={cacheId} /><Devices get={get} id={cacheId} only="battery" /></>}
       {tab === "alarms" && <Alarms get={get} id={cacheId} />}
-      {tab === "sim" && <Sim get={get} id={cacheId} expectedDaily={expectedDaily} />}
+      {tab === "sim" && <Sim source={source} get={get} id={cacheId} expectedDaily={expectedDaily} />}
       {tab === "info" && <Info o={o} customer={customer} expectedDaily={expectedDaily} />}
     </>}
   </div>;
 }
 type Get = (part: "overview" | "chart" | "devices" | "alarms", range?: Range, date?: string) => ReturnType<ReturnType<typeof useServerFn<typeof stationView>>>;
-type O = NonNullable<Extract<Awaited<ReturnType<Get>>, { overview: unknown }>["overview"]>;
+type O = StationOverview;
 
 function Section({ t, children }: { t: string; children: React.ReactNode }) {
   return <section className="grid gap-2"><h3 className="text-xs font-bold text-muted-foreground">{t}</h3>{children}</section>;
@@ -79,10 +82,10 @@ function Stat({ l, v, u, icon }: { l: string; v: string; u?: string; icon?: Reac
   return <div className="rounded-lg border border-border bg-card px-2 py-1.5"><p className="flex items-center gap-1 truncate text-[10px] text-muted-foreground">{icon}{l}</p><p className="truncate text-sm font-bold" dir="ltr">{v}{u && v !== "—" && <span className="ms-1 text-[11px] font-normal text-muted-foreground">{u}</span>}</p></div>;
 }
 const G = "grid grid-cols-3 gap-1.5 sm:grid-cols-4";
-function Overview({ o, alarm, alarmsKnown }: { o: O; alarm: { message: string; level: number } | undefined; alarmsKnown: boolean }) {
+function Overview({ o, alarm, alarmsKnown, source }: { source: string; o: O; alarm: { message: string; level: number } | undefined; alarmsKnown: boolean }) {
   const cur = o.currency || "";
   return <div className="grid gap-4">
-    <PowerFlow pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} state={o.state} alarm={alarm} alarmsKnown={alarmsKnown} />
+    <PowerFlow source={source} pvKw={o.powerKw} loadKw={o.loadKw} gridKw={o.gridKw} batteryKw={o.batteryKw} genKw={o.genKw} soc={o.soc} state={o.state} alarm={alarm} alarmsKnown={alarmsKnown} />
     <Section t="الإنتاج"><div className="flow-production grid grid-cols-2 gap-2 sm:grid-cols-4">
       <Stat l="اليوم" {...stationValue(o.dayKwh, "kWh")} /><Stat l="الشهر" {...stationValue(o.monthKwh, "kWh")} /><Stat l="السنة" {...stationValue(o.yearKwh, "kWh")} /><Stat l="الإجمالي" {...stationValue(o.totalKwh, "kWh")} />
     </div></Section>
@@ -114,11 +117,11 @@ function Charts({ get, id }: { get: Get; id: string }) {
   return <div className="grid gap-2">
     <div className="grid grid-cols-3 gap-1">{(["day", "month", "year"] as const).map((r) => <Button variant="ghost" key={r} type="button" onClick={() => pick(r)} className={`rounded-md py-1 text-xs font-bold ${range === r ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{{ day: "يوم", month: "شهر", year: "سنة" }[r]}</Button>)}</div>
     {range !== "total" && <div className="flex items-center justify-between gap-2">
-      <button type="button" aria-label="السابق" onClick={() => setDate(shiftDate(range, date, -1))} className="rounded-full p-2 hover:bg-muted"><ChevronRight className="h-5 w-5" /></button>
+      <Button variant="ghost" size="sm" type="button" aria-label="السابق" onClick={() => setDate(shiftDate(range, date, -1))} className="rounded-full p-2 hover:bg-muted"><ChevronRight className="h-5 w-5" /></Button>
       <input aria-label="التاريخ" type={range === "day" ? "date" : range === "month" ? "month" : "number"} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm" dir="ltr" />
-      <button type="button" aria-label="التالي" onClick={() => setDate(shiftDate(range, date, 1))} className="rounded-full p-2 hover:bg-muted"><ChevronLeft className="h-5 w-5" /></button>
+      <Button variant="ghost" size="sm" type="button" aria-label="التالي" onClick={() => setDate(shiftDate(range, date, 1))} className="rounded-full p-2 hover:bg-muted"><ChevronLeft className="h-5 w-5" /></Button>
     </div>}
-    <div className="flex flex-wrap gap-1">{(Object.keys(show) as (keyof typeof show)[]).filter((k) => range === "day" || k !== "gen").map((k) => <button key={k} type="button" aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })} className={`rounded-full border px-2 py-0.5 text-xs ${show[k] ? "border-primary" : "border-border opacity-50"}`}><span className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: C[k] }} />{L[k]}</button>)}</div>
+    <div className="flex flex-wrap gap-1">{(Object.keys(show) as (keyof typeof show)[]).filter((k) => range === "day" || k !== "gen").map((k) => <Button variant="ghost" size="sm" key={k} type="button" aria-pressed={show[k]} onClick={() => setShow({ ...show, [k]: !show[k] })} className={`rounded-full border px-2 py-0.5 text-xs ${show[k] ? "border-primary" : "border-border opacity-50"}`}><span className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: C[k] }} />{L[k]}</Button>)}</div>
     {range === "day" && <>
       <Button variant="outline" size="sm" aria-pressed={compare} onClick={() => setCompare(v => !v)}>مقارنة باليوم السابق{compare ? " · مفعّلة" : ""}</Button>
       {compare && <p role="status" className="text-xs text-muted-foreground">{previous.isFetching ? "جارٍ تحميل اليوم السابق..." : previous.isError || (previous.data && !previous.data.ok) ? "تعذر تحميل اليوم السابق" : previousPoints.length === 0 ? "لا توجد قراءات لليوم السابق" : `اليوم السابق: ${previousDate} · الخط المتقطع`}</p>}
@@ -159,7 +162,7 @@ function Devices({ get, id, only }: { get: Get; id: string; only: "all" | "batte
   return <div className="grid gap-2">{list.map((d) => <details key={d.sn} className="rounded-xl border border-border bg-card px-3 py-2">
     <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
       <span className="min-w-0"><b className="block truncate">{only === "battery" ? `بطارية ${d.battery?.type ?? ""}` : d.kind === "logger" ? "جهاز الاتصال (Datalogger)" : `إنفرتر ${d.model}`}</b><span className="block text-xs text-muted-foreground" dir="ltr">{d.sn}</span></span>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${(STATE[d.state] ?? STATE[2]!).c}`}>{(STATE[d.state] ?? STATE[2]!).t}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${(STATE[d.state] ?? { t: "غير متصلة", c: "bg-muted text-muted-foreground" }).c}`}>{(STATE[d.state] ?? { t: "غير متصلة", c: "bg-muted text-muted-foreground" }).t}</span>
     </summary>
     <div className="mt-2 grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">
       {only === "battery" && d.battery ? <>
@@ -185,16 +188,16 @@ function Alarms({ get, id }: { get: Get; id: string }) {
     <p className="text-xs text-muted-foreground" dir="ltr">{a.code} · {a.device} · {new Date(a.at).toLocaleString("ar")}</p>
   </div>)}</div>;
 }
-function Sim({ get, id, expectedDaily }: { get: Get; id: string; expectedDaily: number | null }) {
+function Sim({ get, id, expectedDaily, source }: { source: string; get: Get; id: string; expectedDaily: number | null }) {
   const year = todayFor("year");
   const q = useQuery({ queryKey: ["st-ch", id, "year", year], queryFn: () => get("chart", "year", year) });
-  const pts = (q.data?.ok ? q.data.chart ?? [] : []).map((p) => { const [y, m] = p.t.split("-").map(Number); const days = new Date(y!, m!, 0).getDate(); const exp = expectedDaily == null ? null : Math.round(expectedDaily * days); return { t: p.t.slice(5), actual: p.pv, expected: exp }; });
-  const tA = pts.reduce((s, p) => s + (p.actual ?? 0), 0), tE = pts.reduce((s, p) => s + (p.expected ?? 0), 0);
+  const pts = (q.data?.ok ? q.data.chart ?? [] : []).map((p) => { const [y, m] = p.t.split("-").map(Number); const days = new Date(y ?? 0, m ?? 1, 0).getDate(); const exp = expectedDaily == null ? null : Math.round(expectedDaily * days); return { t: p.t.slice(5), actual: p.pv, expected: exp }; });
+  const tA = measuredTotal(pts.map(p => p.actual)), tE = measuredTotal(pts.map(p => p.expected));
   return <div className="grid gap-2">
-    <div className="grid grid-cols-3 gap-2"><Stat l="الفعلي هذه السنة" {...stationValue(tA, "kWh")} /><Stat l="المتوقع" {...stationValue(expectedDaily == null ? null : tE, "kWh")} /><Stat l="نسبة الأداء" v={expectedDaily != null && tE ? f((tA / tE) * 100, 0) : "—"} u="%" /></div>
+    <div className="grid grid-cols-3 gap-2"><Stat l="الفعلي هذه السنة" {...stationValue(tA, "kWh")} /><Stat l="المتوقع" {...stationValue(expectedDaily == null ? null : tE, "kWh")} /><Stat l="نسبة الأداء" v={tA != null && expectedDaily != null && tE ? f((tA / tE) * 100, 0) : "—"} u="%" /></div>
     <div className="h-72 rounded-xl border border-border p-1" dir="ltr">{pts.length > 0 && <ResponsiveContainer width="100%" height="100%"><ComposedChart data={pts}><CartesianGrid strokeDasharray="3 3" opacity={0.3} /><XAxis dataKey="t" fontSize={10} /><YAxis fontSize={10} width={80} tickFormatter={(v: number) => stationText(v, "kWh")} /><Tooltip formatter={(v: number) => stationText(v, "kWh")} /><Legend />
       <Bar dataKey="actual" name="الفعلي" fill={C.pv} radius={[3, 3, 0, 0]} />{expectedDaily != null && <Line dataKey="expected" name="المتوقع (دراسة الأداء)" stroke={C.load} strokeDasharray="5 4" strokeWidth={2} />}</ComposedChart></ResponsiveContainer>}</div>
-    <p className="text-xs text-muted-foreground">{expectedDaily == null ? "الإنتاج الفعلي من SolisCloud. يظهر المتوقع عند إضافة دراسة أداء سنوي للمحطة." : `المتوقع من «دراسة الأداء السنوي» للمحطة: ${stationText(expectedDaily, "kWh")}  يومياً.`}</p>
+    <p className="text-xs text-muted-foreground">{expectedDaily == null ? `الإنتاج الفعلي من ${source}. يظهر المتوقع عند إضافة دراسة أداء سنوي للمحطة.` : `المتوقع من «دراسة الأداء السنوي» للمحطة: ${stationText(expectedDaily, "kWh")}  يومياً.`}</p>
   </div>;
 }
 function Info({ o, customer, expectedDaily }: { o: O; customer?: string | undefined; expectedDaily: number | null }) {

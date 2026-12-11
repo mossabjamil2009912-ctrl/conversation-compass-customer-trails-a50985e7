@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { X } from "lucide-react";
 import { mySystems } from "@/lib/monitoring.functions";
 import { useBackLayer } from "@/lib/use-back-layer";
-import { SystemDashboard } from "./SystemDashboard";
 import { StationView } from "./station/StationView";
 
 export function useMySystems(enabled: boolean) {
@@ -23,7 +22,7 @@ export function MySystem({ onClose }: { onClose: () => void }) {
         : q.isError ? <p role="alert" className="text-center text-sm text-destructive">تعذر التحميل، تحقق من الاتصال</p>
         : (q.data?.systems ?? []).map((s, i) => <section key={s.id} className="grid gap-2">
           {(q.data?.systems.length ?? 0) > 1 && <h3 className="font-bold">منظومة {i + 1}</h3>}
-          {s.brand === "solis" ? <StationView systemId={s.id} name="منظومتي" tariff={Number(s.tariff_per_kwh)} expectedDaily={s.expected_daily_kwh == null ? null : Number(s.expected_daily_kwh)} /> : <SystemDashboard id={s.id} data={q.data!} tariff={Number(s.tariff_per_kwh)} expected={s.expected_daily_kwh == null ? null : Number(s.expected_daily_kwh)} />}
+          <StationView brand={s.brand === "deye" ? "deye" : "solis"} systemId={s.id} name="منظومتي" tariff={Number(s.tariff_per_kwh)} expectedDaily={s.expected_daily_kwh == null ? null : Number(s.expected_daily_kwh)} />
         </section>)}
     </div>
   </div>;

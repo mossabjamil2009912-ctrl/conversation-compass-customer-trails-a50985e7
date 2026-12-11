@@ -7,7 +7,6 @@ import { adminSyncDeye, adminSyncSolis, adminRemoveSystem, adminSaveSystem, admi
 import { BRANDS, type Brand } from "@/lib/telemetry/types";
 import { useBackLayer } from "@/lib/use-back-layer";
 import { StationCustomerLink } from "./StationCustomerLink";
-import { SystemDashboard } from "./SystemDashboard";
 import { StationView } from "./station/StationView";
 import { measuredTotal } from "./station/station-analytics";
 
@@ -89,9 +88,7 @@ export function MonitoringAdmin({ pw, readOnly = false }: { pw: string; readOnly
     {sel && d && <div className="fixed inset-0 z-50 overflow-y-auto bg-background p-4">
       <div className="mx-auto grid max-w-2xl gap-3">
         <div className="flex items-center justify-between"><h2 className="font-bold">{sel.customer_name || sel.customer_phone}</h2><Button variant="ghost" onClick={closeStation}>إغلاق</Button></div>
-        {sel.brand === "solis"
-          ? <StationView systemId={sel.id} pw={pw} publicRead={readOnly} name={sel.customer_name || sel.station_id} customer={sel.customer_phone || undefined} tariff={Number(sel.tariff_per_kwh)} expectedDaily={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />
-          : <SystemDashboard id={sel.id} data={d} tariff={Number(sel.tariff_per_kwh)} expected={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />}
+        <StationView brand={sel.brand === "deye" ? "deye" : "solis"} systemId={sel.id} pw={pw} publicRead={readOnly} name={sel.customer_name || sel.station_id} customer={sel.customer_phone || undefined} tariff={Number(sel.tariff_per_kwh)} expectedDaily={sel.expected_daily_kwh == null ? null : Number(sel.expected_daily_kwh)} />
         {!readOnly && <StationCustomerLink key={sel.id} pw={pw} system={sel} onSaved={() => { void q.refetch(); }} />}
         {!readOnly && <Button variant="destructive" onClick={() => { if (confirm("إلغاء ربط هذه المنظومة؟")) del.mutate(sel.id); }}>إلغاء الربط</Button>}
       </div>

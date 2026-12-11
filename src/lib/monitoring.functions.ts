@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { StationOverview, ChartPoint, Device, SolisAlarm } from "./telemetry/solis.server";
+
+type StationViewResult = { ok: true; overview?: StationOverview; chart?: ChartPoint[]; devices?: Device[]; alarms?: SolisAlarm[] } | { ok: false; error: string };
 
 const Pw = z.string().max(200);
 async function admin(pw: string) {
@@ -108,7 +111,7 @@ export const adminSyncDeye = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ pw: Pw }).parse(d))
   .handler(async ({ data }) => { await admin(data.pw); return syncBrand("deye"); });
 
-/** Full Soliscloud station view. Staff pass the dashboard password; customers only reach systems on their own phone. */
+/** Shared station view. Staff pass the dashboard password; customers only reach systems on their own phone. */
 export const stationView = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
     pw: Pw.optional(), publicRead: z.boolean().default(false), systemId: z.string().uuid(),
@@ -116,7 +119,7 @@ export const stationView = createServerFn({ method: "POST" })
     range: z.enum(["day", "month", "year", "total"]).default("day"),
     date: z.string().regex(/^(\d{4}(-\d{2}(-\d{2})?)?)?$/).default(""),
   }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<StationViewResult> => {
     const { supabaseAdmin: db } = await import("@/lib/db.server");
     const { data: sys } = await db.from("monitored_systems").select("brand, station_id, customer_phone, active").eq("id", data.systemId).maybeSingle();
     if (!sys) throw new Error("المنظومة غير موجودة");
@@ -128,9 +131,12 @@ export const stationView = createServerFn({ method: "POST" })
       const { storedPhone } = await import("./support-channel");
       if (!s.data.customer || !s.data.phone || storedPhone(s.data.phone) !== sys.customer_phone) throw new Error("غير مصرح");
     }
-    if (sys.brand !== "solis") return { ok: false as const, error: "العرض المفصل متاح لمحطات Solis حالياً" };
-    const S = await import("./telemetry/solis.server");
     try {
+      if (sys.brand === "deye") {
+        const { deyeView } = await import("./telemetry/deye-view.server");
+        return await deyeView(data.systemId, sys.station_id, data.part, data.range, data.date);
+      }
+      const S = await import("./telemetry/solis.server");
       if (data.part === "overview") {
         const overview = await S.solisOverview(sys.station_id);
         return { ok: true as const, overview: data.publicRead ? { ...overview, address: "", lat: null, lng: null } : overview };
@@ -138,7 +144,7 @@ export const stationView = createServerFn({ method: "POST" })
       if (data.part === "chart") return { ok: true as const, chart: await S.solisChart(sys.station_id, data.range, data.date) };
       if (data.part === "devices") return { ok: true as const, devices: await S.solisDevices(sys.station_id) };
       return { ok: true as const, alarms: await S.solisAlarms(sys.station_id) };
-    } catch (e) { console.error("station view", e); return { ok: false as const, error: "تعذر الاتصال بـ Solis، حاول بعد قليل" }; }
+    } catch (e) { console.error("station view", e); return { ok: false as const, error: `تعذر الاتصال بـ ${sys.brand === "deye" ? "Deye" : "Solis"}، حاول بعد قليل` }; }
   });
 
 /** Edit customer contact only after verified staff access; station identity stays unchanged. */

@@ -436,3 +436,11 @@ body:has(.energy-flow) .app-watermark img { opacity: calc(var(--watermark-opacit
   .flow-particle { display: none; }
   .flow-panel-active, .flow-led { animation: none !important; }
 }
+
+/* Deye retains the shared station layout; only the brand's semantic color roles differ. */
+:root { --station-deye-primary: oklch(0.48 0.105 190); --station-deye-soft: oklch(0.96 0.02 185); --station-deye-line: oklch(0.73 0.08 185); }
+.dark { --station-deye-primary: oklch(0.78 0.12 185); --station-deye-soft: oklch(0.27 0.04 190); --station-deye-line: oklch(0.48 0.075 185); }
+.station-deye { --primary: var(--station-deye-primary); --ring: var(--station-deye-primary); --flow-load: var(--station-deye-primary); }
+.station-deye .station-header { background: var(--station-deye-soft); border-color: var(--station-deye-line); }
+.station-deye .flow-inverter-art { background: var(--station-deye-soft); border-color: var(--station-deye-line); }
+.station-deye .flow-production > div { border-top: 2px solid var(--station-deye-line); }

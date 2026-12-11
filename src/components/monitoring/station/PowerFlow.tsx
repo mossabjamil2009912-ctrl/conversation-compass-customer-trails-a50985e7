@@ -5,7 +5,7 @@ import { batteryBand, flowDirection, flowDuration, flowNumber, flowSummary, isYe
 
 import { stationText } from "./station-units";
 
-type P = FlowReadings & { state?: number | undefined; alarm?: { message: string; level: number } | undefined; alarmsKnown?: boolean | undefined };
+type P = FlowReadings & { source?: string; state?: number | undefined; alarm?: { message: string; level: number } | undefined; alarmsKnown?: boolean | undefined };
 const power = (v: number | null) => stationText(v == null ? null : Math.abs(v), "kW");
 
 function BatteryGauge({ soc }: { soc: number | null }) {
@@ -37,7 +37,7 @@ function InverterNode({ state, alarm, alarmsKnown }: Pick<P, "state" | "alarm" |
   </div>;
 }
 
-export function PowerFlow({ state, alarm, alarmsKnown, ...r }: P) {
+export function PowerFlow({ state, alarm, alarmsKnown, source = "SolisCloud", ...r }: P) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const night = now != null && isYemenNight(now);
@@ -56,7 +56,7 @@ export function PowerFlow({ state, alarm, alarmsKnown, ...r }: P) {
     </div>
   </foreignObject>;
   return <figure aria-label="تدفق الطاقة الآن" className="energy-flow">
-    <div className="flow-heading"><span><Zap size={14} /> تدفق الطاقة</span><span className="flow-heading-note">قراءات SolisCloud</span></div>
+    <div className="flow-heading"><span><Zap size={14} /> تدفق الطاقة</span><span className="flow-heading-note">قراءات {source}</span></div>
     <svg viewBox="0 0 420 466" className="flow-scene" role="img" aria-label="مسارات الطاقة اللحظية">
       {lines.map(l => {
         const dir = flowDirection(l.k, l.v);
