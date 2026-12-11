@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Reconnect GitHub API after the 07:48 workspace move.
 - [ ] Give Deye the shared Solis station layout with distinct colors and measured-only readings; verify both brands on mobile and desktop.
 - [x] Reconnect GitHub API after the newest workspace move (03:47 request).
 - [ ] Reconnect n8n after the newest workspace move — blocked: user declined the connection card.
