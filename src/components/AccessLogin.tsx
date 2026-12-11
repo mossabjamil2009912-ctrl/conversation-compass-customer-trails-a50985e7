@@ -69,7 +69,7 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
         <h1 className="text-lg font-bold">إدارة المسارات</h1>
       </header>}
       {!directTitle && section !== 'user' && <div className="grid gap-3">
-        {(['sales', 'service', 'user', 'admin'] as const).map((item) => {
+        {(['sales', 'service', 'user'] as const).map((item) => {
           const Icon = item === 'sales' ? ShoppingCart : item === 'service' ? Headphones : item === 'user' ? User : ShieldCheck;
           return <Button key={item} variant={section === item ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === item} disabled={busy} onClick={async () => {
             setSection(item); setPassword(item === 'admin' || item === 'user' ? (rememberedAdmin() ?? '') : ''); setUserPath(null); setHubView(null); setError('');
@@ -82,7 +82,16 @@ export function AccessLogin({ onOk, directTitle }: { onOk: (mode: "user" | "admi
             finally { setBusy(false); }
           }}><Icon />{sectionLabels[item]}</Button>;
         })}
-        <Button variant="outline" className="h-14 justify-start px-5" disabled={busy} onClick={() => { setSection('user'); setPassword(rememberedAdmin() ?? ''); setUserPath(null); setHubView('monitoring'); setError(''); }}><Activity />متابعة محطات العملاء</Button>
+        <Button variant="outline" className="h-14 justify-start px-5" disabled={busy} onClick={async () => {
+          setSection('user'); setPassword(rememberedAdmin() ?? ''); setUserPath(null); setHubView('monitoring'); setError('');
+          setBusy(true);
+          try {
+            const saved = await enterRememberedAdmin((p) => login({ data: { mode: 'admin', password: p } }));
+            if (saved) { sessionStorage.setItem('actes_hub_view', 'monitoring'); onOk('admin', saved, 'user'); }
+          } catch { /* fall back to the password form */ }
+          finally { setBusy(false); }
+        }}><Activity />متابعة محطات العملاء</Button>
+        <Button variant={section === 'admin' ? 'default' : 'outline'} className="h-14 justify-start px-5" aria-pressed={section === 'admin'} disabled={busy} onClick={() => { setSection('admin'); setPassword(rememberedAdmin() ?? ''); setUserPath(null); setHubView(null); setError(''); }}><ShieldCheck />{sectionLabels.admin}</Button>
       </div>}
       {section === 'user' && !userPath && !hubView && !busy && <div className="grid grid-cols-2 gap-2">
         <span className="px-3 pb-1 text-xs font-semibold text-muted-foreground">الإدارة</span>
